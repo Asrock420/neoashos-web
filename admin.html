@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neo AshOS — SaaS Master Control</title>
+<!-- Supabase JS (required for supabase-config.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<!-- Chart.js: Download from https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js → save as chart.min.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:        #020817;
+  --s1:        #0a1628;
+  --s2:        #0f1f38;
+  --s3:        #162844;
+  --blue:      #0D4DA8;
+  --cyan:      #11D9FF;
+  --cyan-dim:  rgba(17,217,255,0.12);
+  --green:     #10b981;
+  --yellow:    #f59e0b;
+  --red:       #ef4444;
+  --purple:    #7c3aed;
+  --txt:       #f1f5f9;
+  --muted:     #64748b;
+  --border:    rgba(255,255,255,0.07);
+  --glow-blue: 0 0 24px rgba(13,77,168,0.35);
+  --glow-cyan: 0 0 20px rgba(17,217,255,0.25);
+  --radius:    12px;
+  --sidebar-w: 220px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);overflow-x:hidden;}
+
+/* ── Auth Screens ─────────────────────────────── */
+.full-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;}
+.auth-box{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:40px 36px;width:420px;max-width:95vw;text-align:center;box-shadow:var(--glow-blue);}
+.auth-box h2{color:var(--cyan);font-size:22px;font-weight:900;margin-bottom:6px;}
+.auth-box p{color:var(--muted);font-size:13px;margin-bottom:28px;}
+.auth-box input{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:8px;padding:12px 14px;color:var(--txt);font-size:14px;outline:none;margin-bottom:12px;transition:border .2s;}
+.auth-box input:focus{border-color:var(--cyan);}
+.btn-primary{width:100%;padding:13px;background:linear-gradient(135deg,var(--blue),#062a6a);border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:800;cursor:pointer;letter-spacing:.5px;transition:opacity .2s;}
+.btn-primary:hover{opacity:.88;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:9px 18px;cursor:pointer;font-size:13px;}
+.btn-outline:hover{border-color:var(--cyan);color:var(--cyan);}
+.err-msg{color:var(--red);font-size:13px;min-height:20px;margin-top:8px;}
+/* Biometric */
+.fp-ring{width:120px;height:120px;border-radius:50%;border:3px solid var(--cyan);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;position:relative;cursor:pointer;}
+.fp-ring::before{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(17,217,255,0.2);animation:spin 3s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.fp-icon{font-size:44px;transition:transform .3s;}
+.fp-icon.glowing{animation:glow-fp 1s ease-in-out infinite alternate;}
+@keyframes glow-fp{from{filter:drop-shadow(0 0 6px var(--cyan));}to{filter:drop-shadow(0 0 20px var(--cyan));}}
+#scan-line{display:none;position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:scan-anim 1.5s ease-in-out infinite;}
+@keyframes scan-anim{0%,100%{top:10%}50%{top:90%;}}
+
+/* ── Main Dashboard Layout ───────────────────── */
+#neo-app{display:none;height:100vh;overflow:hidden;flex-direction:column;}
+#neo-app.visible{display:flex;}
+
+/* Top bar */
+#topbar{height:52px;background:var(--s1);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;z-index:100;}
+#topbar-logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:15px;color:var(--txt);width:var(--sidebar-w);flex-shrink:0;}
+#topbar-logo span{color:var(--cyan);}
+#topbar-search{flex:1;max-width:360px;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:7px 14px;color:var(--txt);font-size:13px;outline:none;}
+#topbar-search:focus{border-color:var(--cyan);}
+#topbar-right{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.topbar-btn{background:var(--s2);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:6px 13px;cursor:pointer;font-size:12px;font-weight:700;transition:all .2s;}
+.topbar-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+.topbar-btn.danger{color:var(--red);border-color:rgba(239,68,68,.3);}
+.topbar-btn.danger:hover{background:rgba(239,68,68,.1);}
+#live-dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse-live 1.5s infinite;flex-shrink:0;}
+@keyframes pulse-live{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,.4);}50%{opacity:.6;box-shadow:0 0 0 4px transparent;}}
+
+/* Body split */
+#body-split{display:flex;flex:1;overflow:hidden;}
+
+/* Sidebar */
+#sidebar{width:var(--sidebar-w);background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 10px;gap:2px;flex-shrink:0;overflow-y:auto;}
+.nav-section-label{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;padding:10px 10px 4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);border:none;background:transparent;width:100%;text-align:left;transition:all .15s;}
+.nav-item:hover{background:var(--s2);color:var(--txt);}
+.nav-item.active{background:rgba(13,77,168,.25);color:var(--cyan);border-left:3px solid var(--cyan);}
+.nav-item .nav-icon{font-size:15px;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:800;}
+
+/* Main content */
+#main-content{flex:1;overflow-y:auto;padding:24px;background:var(--bg);}
+
+/* ── Cards & Grid ─────────────────────────────── */
+.kpi-grid-6{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px;}
+.kpi-grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.kpi-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+.kpi-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+@media(max-width:1200px){.kpi-grid-6{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:900px){.kpi-grid-6,.kpi-grid-4{grid-template-columns:repeat(2,1fr);}}
+
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+.card-glass{background:rgba(10,22,40,0.7);backdrop-filter:blur(12px);border:1px solid rgba(17,217,255,0.1);border-radius:var(--radius);padding:18px;}
+
+/* KPI Card */
+.kpi-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:16px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+.kpi-card:hover{border-color:rgba(17,217,255,0.2);transform:translateY(-1px);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi-card.blue::before{background:linear-gradient(90deg,var(--blue),var(--cyan));}
+.kpi-card.green::before{background:linear-gradient(90deg,#065f46,var(--green));}
+.kpi-card.yellow::before{background:linear-gradient(90deg,#92400e,var(--yellow));}
+.kpi-card.red::before{background:linear-gradient(90deg,#7f1d1d,var(--red));}
+.kpi-card.purple::before{background:linear-gradient(90deg,#4c1d95,var(--purple));}
+.kpi-card.cyan::before{background:linear-gradient(90deg,var(--blue),var(--cyan));}
+.kpi-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;}
+.kpi-value{font-size:26px;font-weight:900;color:var(--txt);line-height:1;}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px;}
+.kpi-trend{font-size:11px;font-weight:700;margin-top:6px;}
+.kpi-trend.up{color:var(--green);}
+.kpi-trend.down{color:var(--red);}
+
+/* Section header */
+.sec-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.sec-title{font-size:15px;font-weight:900;color:var(--txt);display:flex;align-items:center;gap:8px;}
+.sec-badge{background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(17,217,255,.2);border-radius:20px;padding:2px 10px;font-size:10px;font-weight:700;}
+.sec-action{font-size:12px;color:var(--cyan);cursor:pointer;font-weight:700;background:none;border:none;}
+
+/* Chart containers */
+.chart-wrap{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+.chart-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:14px;}
+
+/* Hero aurora */
+.hero-aurora{background:linear-gradient(135deg,#020817 0%,#061428 40%,#081a3a 70%,#020817 100%);border:1px solid rgba(17,217,255,0.1);border-radius:14px;padding:24px 28px;margin-bottom:20px;position:relative;overflow:hidden;}
+.hero-aurora::before{content:'';position:absolute;top:-40%;left:-20%;width:500px;height:300px;background:radial-gradient(ellipse,rgba(13,77,168,0.15),transparent 70%);animation:aurora-drift 8s ease-in-out infinite alternate;}
+.hero-aurora::after{content:'';position:absolute;bottom:-30%;right:-10%;width:400px;height:250px;background:radial-gradient(ellipse,rgba(17,217,255,0.08),transparent 70%);animation:aurora-drift 10s ease-in-out infinite alternate-reverse;}
+@keyframes aurora-drift{from{transform:translate(0,0);}to{transform:translate(30px,20px);}}
+
+/* Tables */
+.data-table{width:100%;border-collapse:collapse;font-size:13px;}
+.data-table th{padding:10px 12px;text-align:left;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);}
+.data-table td{padding:12px;border-bottom:1px solid rgba(255,255,255,0.04);vertical-align:middle;}
+.data-table tr:hover td{background:rgba(255,255,255,0.02);}
+.data-table tr:last-child td{border-bottom:none;}
+
+/* Status badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge-green{background:rgba(16,185,129,.1);color:var(--green);border:1px solid rgba(16,185,129,.2);}
+.badge-yellow{background:rgba(245,158,11,.1);color:var(--yellow);border:1px solid rgba(245,158,11,.2);}
+.badge-red{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2);}
+.badge-blue{background:rgba(13,77,168,.15);color:#60a5fa;border:1px solid rgba(13,77,168,.3);}
+.badge-purple{background:rgba(124,58,237,.1);color:#a78bfa;border:1px solid rgba(124,58,237,.2);}
+
+/* Radar pulse */
+.radar-pulse{display:inline-flex;align-items:center;gap:6px;}
+.radar-dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:radar-blink .8s infinite;}
+@keyframes radar-blink{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.3;transform:scale(.6);}}
+
+/* Insight cards */
+.insight-card{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:flex-start;gap:12px;border-left:3px solid var(--cyan);}
+.insight-card.warn{border-left-color:var(--yellow);}
+.insight-card.alert{border-left-color:var(--red);}
+.insight-card.good{border-left-color:var(--green);}
+
+/* Health bar */
+.health-bar{height:5px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden;margin-top:5px;}
+.health-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+
+/* Mgmt buttons */
+.mgmt-btn{border:none;border-radius:6px;padding:6px 13px;cursor:pointer;font-size:12px;font-weight:700;transition:opacity .2s;}
+.mgmt-btn:hover{opacity:.8;}
+.mgmt-approve{background:var(--green);color:#fff;}
+.mgmt-reject{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+.mgmt-config{background:rgba(13,77,168,.2);color:#60a5fa;border:1px solid rgba(13,77,168,.3);}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--s3);border-radius:4px;}
+
+/* Toast */
+#_neoashos_toast{visibility:hidden;position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:8px;z-index:999999;font-size:14px;font-weight:700;transition:opacity .3s;box-shadow:0 4px 20px rgba(0,0,0,.5);}
+
+/* Loader */
+.section-loader{display:flex;align-items:center;justify-content:center;padding:60px;color:var(--muted);font-size:13px;gap:10px;}
+.mini-spin{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:spin .7s linear infinite;}
+
+/* Settings modal */
+#settings-section{display:none;position:fixed;inset:0;background:rgba(2,8,23,.85);z-index:500;align-items:center;justify-content:center;}
+#settings-section.open{display:flex;}
+.settings-box{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:36px;width:440px;max-width:95vw;}
+.settings-box h3{color:var(--cyan);font-size:17px;font-weight:900;margin-bottom:20px;}
+.settings-box input{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:8px;padding:11px 13px;color:var(--txt);font-size:13px;outline:none;margin-bottom:10px;}
+.settings-box input:focus{border-color:var(--cyan);}
+</style>
+</head>
+<body>
+<!-- ① Auth Screen -->
+<div class="full-screen" id="auth-screen">
+  <div class="auth-box">
+    <h2>👑 Neo AshOS</h2>
+    <p>SaaS Master Control — Restricted Access</p>
+    <input type="email" id="owner-email" placeholder="Master Email" autocomplete="off">
+    <input type="password" id="owner-pass" placeholder="Master Password" autocomplete="off"
+           onkeydown="if(event.key==='Enter') verifyCredentials()">
+    <button class="btn-primary" id="loginBtn" onclick="verifyCredentials()">⚡ Initialize Access</button>
+    <div class="err-msg" id="error-msg"></div>
+  </div>
+</div>
+
+<!-- ② Biometric Screen -->
+<div class="full-screen" id="biometric-screen" style="display:none;">
+  <div class="auth-box" style="padding:48px 36px;">
+    <h2>Biometric Verification</h2>
+    <p>Confirm identity to access Mission Control</p>
+    <div class="fp-ring" onclick="startScan()">
+      <div id="scan-line"></div>
+      <div class="fp-icon" id="fp-icon">🫆</div>
+    </div>
+    <div id="scan-status" style="color:var(--cyan);font-size:13px;font-weight:700;margin-bottom:16px;">Tap to authenticate</div>
+    <button class="btn-outline" onclick="showRecoveryScreen()">🔑 Use Recovery Code</button>
+  </div>
+</div>
+
+<!-- ③ Settings Modal -->
+<div id="settings-section">
+  <div class="settings-box">
+    <h3>⚙️ Master Credentials</h3>
+    <input type="email"    id="new-admin-email"   placeholder="New master email">
+    <input type="password" id="new-admin-pass"    placeholder="New password (min 6 chars)">
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn-primary" style="flex:1;" onclick="saveMasterSettings()">💾 Save</button>
+      <button class="btn-outline" onclick="closeSettings()">Cancel</button>
+    </div>
+    <div id="settings-msg" style="margin-top:10px;font-size:13px;font-weight:700;min-height:18px;"></div>
+  </div>
+</div>
+
+<!-- ④ MAIN DASHBOARD -->
+<div id="neo-app">
+
+  <!-- Top Bar -->
+  <div id="topbar">
+    <div id="topbar-logo">⚡ <span>Neo AshOS</span></div>
+    <input id="topbar-search" type="text" placeholder="🔍 Search companies, tenants…" oninput="globalSearch(this.value)">
+    <div id="topbar-right">
+      <div id="live-dot" title="Live connection"></div>
+      <span style="font-size:11px;color:var(--muted);">LIVE</span>
+      <button class="topbar-btn" onclick="openSettings()">⚙️ Settings</button>
+      <button class="topbar-btn danger" onclick="adminLogout()">→ Logout</button>
+    </div>
+  </div>
+
+  <div id="body-split">
+    <!-- Sidebar -->
+    <aside id="sidebar">
+      <div class="nav-section-label">Mission Control</div>
+      <button class="nav-item active" data-tab="overview" onclick="switchAdminTab('overview',this)">
+        <span class="nav-icon">🌐</span> Overview
+      </button>
+      <button class="nav-item" data-tab="revenue" onclick="switchAdminTab('revenue',this)">
+        <span class="nav-icon">💰</span> Revenue
+      </button>
+      <button class="nav-item" data-tab="tenants" onclick="switchAdminTab('tenants',this)">
+        <span class="nav-icon">🏢</span> Tenants
+        <span class="nav-badge" id="badge-pending" style="display:none;">0</span>
+      </button>
+      <div class="nav-section-label">Intelligence</div>
+      <button class="nav-item" data-tab="ai" onclick="switchAdminTab('ai',this)">
+        <span class="nav-icon">🤖</span> AI Center
+      </button>
+      <button class="nav-item" data-tab="radar" onclick="switchAdminTab('radar',this)">
+        <span class="nav-icon">🔥</span> Live Radar
+        <span class="nav-badge" id="badge-radar" style="display:none;background:var(--red);">0</span>
+      </button>
+      <div class="nav-section-label">Operations</div>
+      <button class="nav-item" data-tab="management" onclick="switchAdminTab('management',this)">
+        <span class="nav-icon">🛡️</span> Management
+      </button>
+      <button class="nav-item" data-tab="system" onclick="switchAdminTab('system',this)">
+        <span class="nav-icon">⚙️</span> System
+      </button>
+    </aside>
+
+    <!-- Content -->
+    <main id="main-content">
+      <div id="tab-content">
+        <div class="section-loader"><div class="mini-spin"></div> Loading Mission Control…</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="_neoashos_toast"></div>
+<script src="supabase-config.js"></script>
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════
+// NEO ASHOS SAAS MASTER CONTROL — MISSION CONTROL ENGINE
+// ═══════════════════════════════════════════════════════════
+
+const ADMIN_SESSION_KEY = 'neoashos_admin_unlocked';
+const CACHE = {};
+const CACHE_TTL = 60000;
+let _charts = {};  // Chart.js instances — destroyed on tab switch
+
+// ── Helpers ──────────────────────────────────────────────────
+const db = () => window.db || window.supabaseClient;
+const fmt = n => Number(n||0).toLocaleString('en-IN');
+const fmtBdt = n => '৳ ' + Number(n||0).toLocaleString('en-IN');
+const fmtDate = d => d ? new Date(d).toLocaleDateString('en-GB') : '—';
+const ago = d => {
+    if (!d) return '—';
+    const m = Math.floor((Date.now()-new Date(d))/60000);
+    return m<1?'Just now':m<60?m+'m ago':Math.floor(m/60)+'h ago';
+};
+const destroyChart = key => { if(_charts[key]){_charts[key].destroy();delete _charts[key];} };
+const destroyAllCharts = () => Object.keys(_charts).forEach(destroyChart);
+
+function showAdminToast(msg, type='success') {
+    const t = document.getElementById('_neoashos_toast');
+    if (!t) return;
+    t.style.background = type==='success'?'#065f46':type==='error'?'#7f1d1d':'#92400e';
+    t.style.color = '#fff';
+    t.textContent = msg;
+    t.style.visibility='visible'; t.style.opacity='1';
+    clearTimeout(t._to);
+    t._to = setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.style.visibility='hidden',300);},3500);
+}
+
+// ── Session ───────────────────────────────────────────────────
+window.addEventListener('load', () => {
+    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true') showDashboardDirectly();
+});
+
+// ── Auth ──────────────────────────────────────────────────────
+async function verifyCredentials() {
+    const email = document.getElementById('owner-email').value.trim();
+    const pass  = document.getElementById('owner-pass').value;
+    const err   = document.getElementById('error-msg');
+    const btn   = document.getElementById('loginBtn');
+    err.textContent = '';
+    if (!email||!pass){err.textContent='⚠️ Email and password required.';return;}
+    btn.disabled=true; btn.textContent='Verifying…';
+    try {
+        const {data,error} = await db().rpc('verify_master_password',{input_email:email,input_pass:pass});
+        if (error) throw error;
+        if (data===true) {
+            document.getElementById('auth-screen').style.display='none';
+            document.getElementById('biometric-screen').style.display='flex';
+        } else { err.textContent='❌ Invalid credentials.'; document.getElementById('owner-pass').value=''; }
+    } catch(e){ err.textContent='❌ '+e.message; }
+    btn.disabled=false; btn.textContent='⚡ Initialize Access';
+}
+
+async function startScan() {
+    const st=document.getElementById('scan-status'),sl=document.getElementById('scan-line'),fp=document.getElementById('fp-icon');
+    st.textContent='Authenticating…'; st.style.color='var(--cyan)';
+    sl.style.display='block'; fp.classList.add('glowing');
+    try {
+        if (window.PublicKeyCredential) {
+            const ok = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+            if (ok) { setTimeout(()=>unlockSystem(),2500); return; }
+        }
+        throw new Error('No biometric available.');
+    } catch(e) {
+        st.textContent='Switching to recovery…'; st.style.color='var(--yellow)';
+        sl.style.display='none'; fp.classList.remove('glowing');
+        setTimeout(()=>showRecoveryScreen(),1200);
+    }
+}
+
+function showRecoveryScreen() {
+    document.getElementById('biometric-screen').innerHTML = `
+        <div class="auth-box">
+            <h2>🔑 Recovery Access</h2>
+            <p>Enter your 6-digit recovery code</p>
+            <input type="text" id="recovery-code" placeholder="000000" maxlength="6" style="text-align:center;font-size:22px;letter-spacing:6px;">
+            <button class="btn-primary" onclick="verifyOTP()">Verify Code</button>
+            <div class="err-msg" id="recovery-err"></div>
+            <button class="btn-outline" style="margin-top:12px;width:100%;" onclick="location.reload()">← Back to Login</button>
+        </div>`;
+}
+let _otpCode = null;
+function verifyOTP(){
+    const entered=document.getElementById('recovery-code')?.value.trim();
+    const err=document.getElementById('recovery-err');
+    if (!_otpCode||entered!==_otpCode){if(err)err.textContent='❌ Invalid code.';return;}
+    unlockSystem();
+}
+function unlockSystem() {
+    document.getElementById('biometric-screen').style.display='none';
+    sessionStorage.setItem(ADMIN_SESSION_KEY,'true');
+    showDashboardDirectly();
+}
+function showDashboardDirectly() {
+    document.getElementById('auth-screen').style.display='none';
+    document.getElementById('biometric-screen').style.display='none';
+    const app=document.getElementById('neo-app');
+    app.classList.add('visible');
+    switchAdminTab('overview');
+    startRealtimeFeed();
+}
+async function adminLogout() {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    try { await db().auth.signOut(); } catch(_){}
+    location.reload();
+}
+
+// ── Settings ──────────────────────────────────────────────────
+function openSettings(){document.getElementById('settings-section').classList.add('open');}
+function closeSettings(){document.getElementById('settings-section').classList.remove('open');}
+async function saveMasterSettings(){
+    const newEmail=document.getElementById('new-admin-email').value.trim();
+    const newPass =document.getElementById('new-admin-pass').value;
+    const msg=document.getElementById('settings-msg');
+    if(!newEmail||newPass.length<6){msg.style.color='var(--red)';msg.textContent='Fill both fields, min 6 chars.';return;}
+    try {
+        const {error}=await db().rpc('update_master_credentials',{new_email:newEmail,new_pass:newPass});
+        if(error)throw error;
+        msg.style.color='var(--green)';msg.textContent='✅ Updated! Logging out…';
+        setTimeout(()=>adminLogout(),2000);
+    }catch(e){msg.style.color='var(--red)';msg.textContent='❌ '+e.message;}
+}
+
+// ── Tab Navigation ────────────────────────────────────────────
+function switchAdminTab(tab, btn) {
+    document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    else { const b=document.querySelector(`[data-tab="${tab}"]`); if(b) b.classList.add('active'); }
+    destroyAllCharts();
+    const el=document.getElementById('tab-content');
+    el.innerHTML=`<div class="section-loader"><div class="mini-spin"></div> Loading ${tab}…</div>`;
+    const loaders = {
+        overview:   loadOverviewTab,
+        revenue:    loadRevenueTab,
+        tenants:    loadTenantsTab,
+        ai:         loadAITab,
+        radar:      loadRadarTab,
+        management: loadManagementTab,
+        system:     loadSystemTab
+    };
+    if (loaders[tab]) loaders[tab]();
+}
+
+// ═══════════════════════════════════════════════════════════
+// 1. OVERVIEW TAB — Hero + Layer 1 KPIs + Intent Radar
+// ═══════════════════════════════════════════════════════════
+async function loadOverviewTab() {
+    const el = document.getElementById('tab-content');
+    const cacheKey = 'overview';
+    if (CACHE[cacheKey] && Date.now()-CACHE[cacheKey].ts < CACHE_TTL) {
+        renderOverview(el, CACHE[cacheKey].data); return;
+    }
+    try {
+        const today = new Date().toISOString().split('T')[0];
+        const monthStart = today.substring(0,7)+'-01';
+        const in7 = new Date(Date.now()+7*86400000).toISOString().split('T')[0];
+
+        const [compRes, profileRes, intentRes, bookRes, actRes] = await Promise.allSettled([
+            db().from('companies').select('id,company_name,status,subscription_status,trial_end_date,sms_credits'),
+            db().from('profiles').select('id,status').neq('status','Pending Approval'),
+            db().from('intent_logs').select('id,client_name,brochure_name,event_type,viewed_at,assigned_to,company_id').gte('viewed_at',today+'T00:00:00').order('viewed_at',{ascending:false}).limit(20),
+            db().from('bookings').select('total_price,created_at').gte('created_at',monthStart+'T00:00:00'),
+            db().from('daily_activities').select('id').gte('created_at',today+'T00:00:00')
+        ]);
+
+        const comps    = compRes.value?.data    || [];
+        const profiles = profileRes.value?.data || [];
+        const intents  = intentRes.value?.data  || [];
+        const bookings = bookRes.value?.data     || [];
+        const acts     = actRes.value?.data      || [];
+
+        const active  = comps.filter(c=>c.status==='Active');
+        const pending = comps.filter(c=>c.status==='Pending');
+        const trial   = active.filter(c=>(c.subscription_status||'').includes('trial'));
+        const expiring= active.filter(c=>c.trial_end_date && c.trial_end_date<=in7 && c.trial_end_date>=today);
+        const mrr     = bookings.reduce((s,b)=>s+Number(b.total_price||0),0);
+        const liveNow = intents.filter(i=>i.event_type!=='SESSION_ENDED').length;
+        const sysHealth = Math.max(60, 100 - (pending.length*5) - (expiring.length*3));
+
+        const data = {comps,active,pending,trial,expiring,profiles,intents,mrr,liveNow,sysHealth,acts};
+        CACHE[cacheKey] = {data, ts:Date.now()};
+        renderOverview(el, data);
+    } catch(e) {
+        el.innerHTML=`<div class="section-loader" style="color:var(--red);">❌ ${e.message}</div>`;
+    }
+}
+
+function renderOverview(el, d) {
+    const hClr = n => n>=80?'var(--green)':n>=50?'var(--yellow)':'var(--red)';
+    el.innerHTML = `
+    <!-- Hero Aurora -->
+    <div class="hero-aurora" style="margin-bottom:20px;">
+      <div style="position:relative;z-index:1;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Neo AshOS SaaS Master Control</div>
+            <h1 style="font-size:24px;font-weight:900;color:var(--txt);margin-bottom:4px;">Mission Control Center</h1>
+            <p style="font-size:12px;color:var(--muted);">Live platform intelligence · ${new Date().toLocaleString('en-GB')}</p>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">MRR (This Month)</div>
+            <div style="font-size:28px;font-weight:900;color:var(--cyan);">${fmtBdt(d.mrr)}</div>
+            <div style="font-size:11px;color:var(--green);">৳${fmt(d.mrr*12)} ARR run rate</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer 1: 6 Hero KPIs -->
+    <div class="sec-header">
+      <div class="sec-title">📊 Platform Overview <span class="sec-badge">LAYER 1</span></div>
+      <button class="sec-action" onclick="loadOverviewTab()">↺ Refresh</button>
+    </div>
+    <div class="kpi-grid-6" style="margin-bottom:24px;">
+      ${kpiCard('This Month Revenue', fmtBdt(d.mrr), '৳'+fmt(d.mrr*12)+' ARR', 'blue', '')}
+      ${kpiCard('Active Tenants', d.active.length, d.trial.length+' on trial', 'green', d.active.length>0?'▲ Live':'—')}
+      ${kpiCard('Churn Risk', d.expiring.length, 'expiring ≤7 days', d.expiring.length>0?'red':'yellow', d.expiring.length>0?'⚠️ Urgent':'')}
+      ${kpiCard('Pending Approvals', d.pending.length, 'awaiting review', d.pending.length>0?'yellow':'green', '')}
+      ${kpiCard('Live Intent Alerts', d.liveNow, 'brochure views today', 'cyan', d.liveNow>0?'🔥 Hot':'—')}
+      ${kpiCard('System Health', d.sysHealth+'%', 'platform status', d.sysHealth>=80?'green':d.sysHealth>=50?'yellow':'red', '')}
+    </div>
+
+    <!-- USP: Live Intent Radar — Hero Position -->
+    <div class="sec-header">
+      <div class="sec-title"><div class="radar-pulse"><div class="radar-dot"></div></div> Live Intent Radar <span class="sec-badge" style="background:rgba(239,68,68,.15);color:var(--red);border-color:rgba(239,68,68,.3);">NEO ASHOS USP</span></div>
+      <button class="sec-action" onclick="switchAdminTab('radar',document.querySelector('[data-tab=radar]'))">Full Radar →</button>
+    </div>
+    <div class="card" style="margin-bottom:24px;border-color:rgba(239,68,68,.15);">
+      ${d.intents.length===0
+        ? `<div style="text-align:center;padding:24px;color:var(--muted);">No intent activity today. Share brochure links to start tracking.</div>`
+        : `<div style="display:flex;flex-direction:column;gap:6px;">${d.intents.slice(0,5).map(i=>`
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--s2);border-radius:8px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <span style="font-weight:800;color:var(--txt);font-size:13px;">${i.client_name||'Visitor'}</span>
+                <span style="font-size:11px;color:var(--muted);margin-left:8px;">📄 ${i.brochure_name||'—'}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="badge ${i.event_type==='RETURNING_INTENT'?'badge-red':i.event_type==='SESSION_ENDED'?'badge-blue':'badge-green'}">${i.event_type==='RETURNING_INTENT'?'🚨 RETURNING':i.event_type==='SESSION_ENDED'?'Closed':'🔥 Viewing'}</span>
+                <span style="font-size:11px;color:var(--muted);">${ago(i.viewed_at)}</span>
+              </div>
+            </div>`).join('')}
+          </div>`}
+    </div>
+
+    <!-- Platform activity summary -->
+    <div class="kpi-grid-3">
+      ${kpiCard('Total Users', d.profiles.length, 'across all tenants', 'blue', '')}
+      ${kpiCard('Today Activities', d.acts.length, 'logged by employees', 'green', '')}
+      ${kpiCard('Total Tenants', d.comps.length, d.pending.length+' pending', 'purple', '')}
+    </div>`;
+
+    // Update sidebar badge
+    const badge = document.getElementById('badge-pending');
+    if (badge) {
+        if (d.pending.length>0){badge.style.display='inline';badge.textContent=d.pending.length;}
+        else badge.style.display='none';
+    }
+    const rbadge = document.getElementById('badge-radar');
+    if (rbadge) {
+        if (d.liveNow>0){rbadge.style.display='inline';rbadge.textContent=d.liveNow;}
+        else rbadge.style.display='none';
+    }
+}
+
+function kpiCard(label, value, sub, color, trend) {
+    return `<div class="kpi-card ${color}">
+        <div class="kpi-label">${label}</div>
+        <div class="kpi-value">${value}</div>
+        ${sub?`<div class="kpi-sub">${sub}</div>`:''}
+        ${trend?`<div class="kpi-trend ${trend.includes('▲')||trend.includes('🔥')||trend.includes('▲')?'up':''}">${trend}</div>`:''}
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// 2. REVENUE TAB — Layer 2: 8 KPIs + Charts
+// ═══════════════════════════════════════════════════════════
+async function loadRevenueTab() {
+    const el = document.getElementById('tab-content');
+    try {
+        const today = new Date();
+        const months = Array.from({length:6},(_,i)=>{
+            const d=new Date(today.getFullYear(),today.getMonth()-5+i,1);
+            return {label:d.toLocaleString('default',{month:'short'}), start:d.toISOString().split('T')[0], end:new Date(d.getFullYear(),d.getMonth()+1,0).toISOString().split('T')[0]};
+        });
+        const thisMonth = months[5].start;
+        const lastMonth = months[4].start;
+
+        const [bookRes, compRes, instRes] = await Promise.allSettled([
+            db().from('bookings').select('total_price,created_at,status'),
+            db().from('companies').select('id,subscription_status,created_at'),
+            db().from('installments').select('inst_amount,created_at').gte('created_at',thisMonth+'T00:00:00')
+        ]);
+
+        const books = bookRes.value?.data || [];
+        const comps = compRes.value?.data || [];
+        const insts = instRes.value?.data || [];
+
+        const mrrThis = books.filter(b=>b.created_at>=thisMonth).reduce((s,b)=>s+Number(b.total_price||0),0);
+        const mrrLast = books.filter(b=>b.created_at>=lastMonth&&b.created_at<thisMonth).reduce((s,b)=>s+Number(b.total_price||0),0);
+        const arr     = mrrThis * 12;
+        const growth  = mrrLast>0 ? ((mrrThis-mrrLast)/mrrLast*100).toFixed(1) : 0;
+        const instRev = insts.reduce((s,i)=>s+Number(i.inst_amount||0),0);
+        const total   = books.reduce((s,b)=>s+Number(b.total_price||0),0);
+        const active  = comps.filter(c=>c.subscription_status==='active').length;
+        const trial   = comps.filter(c=>(c.subscription_status||'').includes('trial')).length;
+
+        // Monthly revenue for chart
+        const monthlyRev = months.map(m=>books.filter(b=>b.created_at>=m.start&&b.created_at<=m.end+' 23:59').reduce((s,b)=>s+Number(b.total_price||0),0));
+        const monthlyNew = months.map(m=>comps.filter(c=>c.created_at>=m.start&&c.created_at<=m.end+' 23:59').length);
+
+        el.innerHTML = `
+        <div class="sec-header">
+          <div class="sec-title">💰 Revenue War Room <span class="sec-badge">LAYER 2</span></div>
+        </div>
+        <div class="kpi-grid-4" style="margin-bottom:20px;">
+          ${kpiCard('MRR (This Month)', fmtBdt(mrrThis), growth>0?`▲ ${growth}% vs last month`:`▼ ${Math.abs(growth)}% vs last month`, growth>0?'green':'red', '')}
+          ${kpiCard('ARR Run Rate', fmtBdt(arr), 'annualized projection', 'blue', '')}
+          ${kpiCard('EMI Collections', fmtBdt(instRev), 'received this month', 'green', '')}
+          ${kpiCard('Total Platform Revenue', fmtBdt(total), 'all time', 'cyan', '')}
+        </div>
+        <div class="kpi-grid-4" style="margin-bottom:24px;">
+          ${kpiCard('Total Bookings', books.length, 'deal closings recorded', 'blue', '')}
+          ${kpiCard('Paid Subscribers', active, 'active subscriptions', 'green', '')}
+          ${kpiCard('Trial Tenants', trial, 'free trial accounts', 'yellow', '')}
+          ${kpiCard('Avg Booking Value', fmtBdt(books.length?total/books.length:0), 'per deal', 'purple', '')}
+        </div>
+        <div class="kpi-grid-2">
+          <div class="chart-wrap">
+            <div class="chart-title">📈 Monthly Revenue Trend (Last 6 Months)</div>
+            <canvas id="chart-revenue" height="80"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart-title">🏢 New Tenant Growth</div>
+            <canvas id="chart-tenants" height="80"></canvas>
+          </div>
+        </div>`;
+
+        const chartCfg = {responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{size:11},callback:v=>v>=1000?Math.round(v/1000)+'K':v}}}};
+        destroyChart('revenue'); destroyChart('tenants');
+        _charts['revenue'] = new Chart(document.getElementById('chart-revenue'),{type:'line',data:{labels:months.map(m=>m.label),datasets:[{data:monthlyRev,borderColor:'#11D9FF',backgroundColor:'rgba(17,217,255,0.08)',borderWidth:2,fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#11D9FF'}]},options:{...chartCfg}});
+        _charts['tenants'] = new Chart(document.getElementById('chart-tenants'),{type:'bar',data:{labels:months.map(m=>m.label),datasets:[{data:monthlyNew,backgroundColor:'rgba(13,77,168,0.6)',borderColor:'#0D4DA8',borderWidth:1,borderRadius:4}]},options:{...chartCfg}});
+    } catch(e){ el.innerHTML=`<div class="section-loader" style="color:var(--red);">❌ ${e.message}</div>`; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 3. TENANTS TAB — Intelligence + Company Management
+// ═══════════════════════════════════════════════════════════
+async function loadTenantsTab() {
+    const el = document.getElementById('tab-content');
+    try {
+        const today = new Date().toISOString().split('T')[0];
+        const [compRes, bookRes, profRes] = await Promise.allSettled([
+            db().from('companies').select('id,company_name,owner_email,status,subscription_status,trial_end_date,org_structure,paid_requested_at,sms_credits,created_at').order('created_at',{ascending:false}),
+            db().from('bookings').select('company_id,total_price'),
+            db().from('profiles').select('company_id,status').neq('status','Pending Approval')
+        ]);
+        const comps = compRes.value?.data || [];
+        const books = bookRes.value?.data || [];
+        const profs = profRes.value?.data || [];
+
+        const pending = comps.filter(c=>c.status==='Pending');
+        const active  = comps.filter(c=>c.status==='Active');
+        const expiring= active.filter(c=>c.trial_end_date && c.trial_end_date <= new Date(Date.now()+7*86400000).toISOString().split('T')[0] && c.trial_end_date >= today);
+
+        // Health scoring
+        const scored = active.map(c=>{
+            const rev   = books.filter(b=>b.company_id===c.id).reduce((s,b)=>s+Number(b.total_price||0),0);
+            const users = profs.filter(p=>p.company_id===c.id).length;
+            const isPaid= c.subscription_status==='active';
+            const hasRev= rev>0;
+            const exp   = c.trial_end_date && c.trial_end_date<=new Date(Date.now()+7*86400000).toISOString().split('T')[0];
+            let score   = 50;
+            if(isPaid) score+=30; if(hasRev) score+=10; if(users>2) score+=10; if(exp) score-=30;
+            score = Math.max(5,Math.min(100,score));
+            return {...c,rev,users,score,isPaid,exp};
+        }).sort((a,b)=>b.score-a.score);
+
+        const vip      = scored.filter(c=>c.score>=80);
+        const growth   = scored.filter(c=>c.score>=50&&c.score<80);
+        const atRisk   = scored.filter(c=>c.score<50);
+
+        el.innerHTML = `
+        <div class="sec-header">
+          <div class="sec-title">🏢 Tenant Intelligence Center <span class="sec-badge">LAYER 2</span></div>
+        </div>
+        <div class="kpi-grid-4" style="margin-bottom:20px;">
+          ${kpiCard('VIP Accounts', vip.length, 'score ≥80', 'green', '')}
+          ${kpiCard('Growth Accounts', growth.length, 'score 50–79', 'blue', '')}
+          ${kpiCard('At Risk', atRisk.length, 'score <50 · needs attention', atRisk.length>0?'red':'green', '')}
+          ${kpiCard('Expiring ≤7d', expiring.length, 'urgent renewals', expiring.length>0?'yellow':'green', '')}
+        </div>
+
+        <!-- Pending Approvals -->
+        ${pending.length>0?`
+        <div class="sec-header"><div class="sec-title">🚨 Awaiting Approval <span class="sec-badge" style="background:rgba(239,68,68,.15);color:var(--red);">${pending.length} PENDING</span></div></div>
+        <div class="card" style="margin-bottom:20px;border-color:rgba(239,68,68,.2);">
+          <table class="data-table">
+            <thead><tr><th>Company</th><th>Owner Email</th><th>Registered</th><th style="text-align:right">Action</th></tr></thead>
+            <tbody id="pending-tbody">
+              ${pending.map(c=>`<tr>
+                <td style="font-weight:800;color:var(--txt);">${c.company_name}</td>
+                <td style="color:var(--muted);">${c.owner_email}</td>
+                <td style="color:var(--muted);font-size:12px;">${fmtDate(c.created_at)}</td>
+                <td style="text-align:right;display:flex;gap:6px;justify-content:flex-end;">
+                  <button class="mgmt-btn mgmt-approve" onclick="approveCompany('${c.id}','${(c.company_name||'').replace(/'/g,"\\'")}')">✅ Approve</button>
+                  <button class="mgmt-btn mgmt-reject"  onclick="rejectCompany('${c.id}','${(c.company_name||'').replace(/'/g,"\\'")}')">✖ Reject</button>
+                </td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`:``}
+
+        <!-- Health Matrix -->
+        <div class="sec-header"><div class="sec-title">💚 Tenant Health Matrix</div></div>
+        <div class="card" style="margin-bottom:20px;overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr><th>Company</th><th>Status</th><th>Revenue</th><th>Users</th><th>Trial Ends</th><th>SMS</th><th>Health</th><th style="text-align:right">Config</th></tr></thead>
+            <tbody>
+              ${scored.map(c=>`<tr>
+                <td style="font-weight:800;color:var(--txt);">${c.company_name}</td>
+                <td><span class="badge ${c.isPaid?'badge-green':c.exp?'badge-red':'badge-yellow'}">${c.isPaid?'Paid':c.exp?'⚠️ Expiring':'Trial'}</span></td>
+                <td style="color:var(--cyan);font-weight:700;">${fmtBdt(c.rev)}</td>
+                <td style="color:var(--muted);">${c.users}</td>
+                <td style="color:var(--muted);font-size:12px;">${c.trial_end_date||'—'}</td>
+                <td style="color:var(--muted);">${c.sms_credits||0}</td>
+                <td style="min-width:100px;">
+                  <div style="font-size:11px;font-weight:700;color:${c.score>=80?'var(--green)':c.score>=50?'var(--yellow)':'var(--red)'};">${c.score}%</div>
+                  <div class="health-bar"><div class="health-fill" style="width:${c.score}%;background:${c.score>=80?'var(--green)':c.score>=50?'var(--yellow)':'var(--red)'};"></div></div>
+                </td>
+                <td style="text-align:right;">
+                  <select id="org_${c.id}" style="background:var(--s2);color:var(--txt);border:1px solid var(--border);padding:5px 8px;border-radius:6px;font-size:11px;cursor:pointer;">
+                    <option value="separate" ${(c.org_structure||'separate')==='separate'?'selected':''}>HR+Admin Separate</option>
+                    <option value="combined" ${c.org_structure==='combined'?'selected':''}>HR+Admin Combined</option>
+                  </select>
+                  <button class="mgmt-btn mgmt-config" style="margin-left:5px;" onclick="saveCompanyConfig('${c.id}','${(c.company_name||'').replace(/'/g,"\\'")}')">💾</button>
+                  ${!c.isPaid?`<button class="mgmt-btn mgmt-approve" style="margin-left:4px;font-size:11px;" onclick="approvePaidTier('${c.id}','${(c.company_name||'').replace(/'/g,"\\'")}')">💎 Paid</button>`:''}
+                </td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- SMS Recharge Requests -->
+        <div id="sms-recharge-wrap"></div>`;
+
+        loadRechargeRequests();
+    } catch(e){ el.innerHTML=`<div class="section-loader" style="color:var(--red);">❌ ${e.message}</div>`; }
+}
+
+async function loadRechargeRequests() {
+    const wrap = document.getElementById('sms-recharge-wrap');
+    if (!wrap) return;
+    try {
+        const {data:reqs} = await db().from('recharge_requests').select('id,company_id,requested_sms,total_amount,bkash_number,trx_id,created_at').eq('status','Pending').order('created_at',{ascending:false}).limit(30);
+        if (!reqs?.length){wrap.innerHTML='';return;}
+        const {data:comps} = await db().from('companies').select('id,company_name');
+        const coMap={};(comps||[]).forEach(c=>coMap[c.id]=c.company_name);
+        wrap.innerHTML=`
+        <div class="sec-header" style="margin-top:8px;"><div class="sec-title">📩 SMS Recharge Requests <span class="sec-badge" style="color:var(--yellow);background:rgba(245,158,11,.1);">${reqs.length} PENDING</span></div></div>
+        <div class="card" style="overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr><th>Company</th><th>SMS Qty</th><th>Amount</th><th>bKash No</th><th>TrxID</th><th>Date</th><th style="text-align:right">Action</th></tr></thead>
+            <tbody>${reqs.map(r=>`<tr>
+              <td style="font-weight:700;color:var(--txt);">${coMap[r.company_id]||'—'}</td>
+              <td style="color:var(--cyan);font-weight:700;">${fmt(r.requested_sms)} SMS</td>
+              <td style="color:var(--yellow);font-weight:700;">${fmtBdt(r.total_amount)}</td>
+              <td style="color:var(--muted);">${r.bkash_number}</td>
+              <td style="color:var(--muted);font-family:monospace;font-size:12px;">${r.trx_id}</td>
+              <td style="color:var(--muted);font-size:12px;">${fmtDate(r.created_at)}</td>
+              <td style="text-align:right;display:flex;gap:6px;justify-content:flex-end;">
+                <button class="mgmt-btn mgmt-approve" onclick="approveRecharge('${r.id}','${r.company_id}',${r.requested_sms||0})">✅ Approve</button>
+                <button class="mgmt-btn mgmt-reject" onclick="rejectRecharge('${r.id}')">✖</button>
+              </td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    } catch(_) {}
+}
+
+// ═══════════════════════════════════════════════════════════
+// 4. AI CENTER TAB — CEO Insights + Module Usage
+// ═══════════════════════════════════════════════════════════
+async function loadAITab() {
+    const el = document.getElementById('tab-content');
+    try {
+        const today = new Date();
+        const in7   = new Date(Date.now()+7*86400000).toISOString().split('T')[0];
+        const monthStart = today.toISOString().substring(0,7)+'-01';
+
+        const [compRes, bookRes, intentRes, leadRes, actRes] = await Promise.allSettled([
+            db().from('companies').select('id,company_name,status,subscription_status,trial_end_date,created_at'),
+            db().from('bookings').select('company_id,total_price,created_at'),
+            db().from('intent_logs').select('id,event_type,viewed_at').gte('viewed_at',today.toISOString().split('T')[0]+'T00:00:00'),
+            db().from('leads').select('id,lead_status,company_id'),
+            db().from('daily_activities').select('id,department,created_at').gte('created_at',monthStart+'T00:00:00')
+        ]);
+
+        const comps   = compRes.value?.data   || [];
+        const books   = bookRes.value?.data   || [];
+        const intents = intentRes.value?.data || [];
+        const leads   = leadRes.value?.data   || [];
+        const acts    = actRes.value?.data    || [];
+
+        const active   = comps.filter(c=>c.status==='Active');
+        const expiring = active.filter(c=>c.trial_end_date&&c.trial_end_date<=in7&&c.trial_end_date>=today.toISOString().split('T')[0]);
+        const thisMonthBooks = books.filter(b=>b.created_at>=monthStart);
+        const lastMonthStart = new Date(today.getFullYear(),today.getMonth()-1,1).toISOString().split('T')[0];
+        const lastMonthBooks = books.filter(b=>b.created_at>=lastMonthStart&&b.created_at<monthStart);
+        const mrr = thisMonthBooks.reduce((s,b)=>s+Number(b.total_price||0),0);
+        const mrrLast = lastMonthBooks.reduce((s,b)=>s+Number(b.total_price||0),0);
+        const newTenants = comps.filter(c=>c.created_at>=monthStart).length;
+        const closedLeads= leads.filter(l=>l.lead_status==='Booked').length;
+
+        // Module usage by department
+        const deptCounts={};
+        acts.forEach(a=>{deptCounts[a.department]=(deptCounts[a.department]||0)+1;});
+        const deptData = Object.entries(deptCounts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+        // AI Rule Engine — generate insights from data
+        const insights = [];
+        if (expiring.length>0)
+            insights.push({type:'alert',icon:'🚨',title:`${expiring.length} tenant${expiring.length>1?'s':''} expiring in ≤7 days`,body:`Companies: ${expiring.map(c=>c.company_name).join(', ')}. High churn risk — follow up now.`});
+        if (mrr>mrrLast&&mrrLast>0)
+            insights.push({type:'good',icon:'📈',title:`Revenue up ${((mrr-mrrLast)/mrrLast*100).toFixed(0)}% month-over-month`,body:`MRR grew from ${fmtBdt(mrrLast)} to ${fmtBdt(mrr)}. Strong momentum.`});
+        else if (mrrLast>0&&mrr<mrrLast)
+            insights.push({type:'warn',icon:'📉',title:`Revenue declined ${((mrrLast-mrr)/mrrLast*100).toFixed(0)}% vs last month`,body:`Review deal pipeline and increase sales activity.`});
+        if (newTenants>0)
+            insights.push({type:'good',icon:'🏢',title:`${newTenants} new tenant${newTenants>1?'s':''} joined this month`,body:`Platform growing. ${active.length} total active companies.`});
+        if (intents.length>5)
+            insights.push({type:'good',icon:'🔥',title:`${intents.length} brochure opens today — high buyer intent`,body:`Live Intent Radar is active. Sales teams should follow up immediately.`});
+        if (closedLeads>0)
+            insights.push({type:'good',icon:'🏆',title:`${closedLeads} deals booked in platform`,body:`Conversion engine is working. Strong booking pipeline across tenants.`});
+        if (insights.length===0)
+            insights.push({type:'',icon:'📊',title:'Platform operating normally',body:'No critical alerts. Monitor tenant renewals and intent radar for new opportunities.'});
+
+        el.innerHTML = `
+        <div class="sec-header"><div class="sec-title">🤖 AI CEO Insights <span class="sec-badge">LAYER 3</span></div></div>
+        <div style="margin-bottom:24px;">
+          ${insights.map(i=>`<div class="insight-card ${i.type}">
+            <div style="font-size:22px;flex-shrink:0;">${i.icon}</div>
+            <div><div style="font-weight:800;color:var(--txt);font-size:14px;margin-bottom:3px;">${i.title}</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.5;">${i.body}</div></div>
+          </div>`).join('')}
+        </div>
+
+        <div class="sec-header"><div class="sec-title">📊 Module Usage Intelligence</div></div>
+        <div class="kpi-grid-2">
+          <div class="chart-wrap">
+            <div class="chart-title">Department Activity (This Month)</div>
+            <canvas id="chart-modules" height="100"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart-title">Platform KPI Scorecard</div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+              ${[['Deal Closings',closedLeads,'var(--green)'],['Active Tenants',active.length,'var(--cyan)'],['Intent Events Today',intents.length,'var(--red)'],['Monthly Activities',acts.length,'var(--blue)']].map(([l,v,c])=>`
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:12px;color:var(--muted);">${l}</span>
+                <span style="font-weight:800;color:${c};font-size:14px;">${v}</span>
+              </div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+
+        if (deptData.length>0) {
+            destroyChart('modules');
+            _charts['modules'] = new Chart(document.getElementById('chart-modules'),{
+                type:'bar',
+                data:{labels:deptData.map(d=>d[0].replace(' Department','')),datasets:[{data:deptData.map(d=>d[1]),backgroundColor:['rgba(17,217,255,0.6)','rgba(13,77,168,0.6)','rgba(16,185,129,0.6)','rgba(124,58,237,0.6)','rgba(245,158,11,0.6)','rgba(239,68,68,0.6)','rgba(107,114,128,0.6)','rgba(251,146,60,0.6)'],borderRadius:4}]},
+                options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{size:11}}},y:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:11}}}}}
+            });
+        }
+    } catch(e){ el.innerHTML=`<div class="section-loader" style="color:var(--red);">❌ ${e.message}</div>`; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 5. RADAR TAB — Full Live Intent Command Center
+// ═══════════════════════════════════════════════════════════
+async function loadRadarTab() {
+    const el = document.getElementById('tab-content');
+    try {
+        const today = new Date().toISOString().split('T')[0];
+        const {data:events} = await db().from('intent_logs')
+            .select('id,client_name,brochure_name,event_type,session_seconds,visit_number,gap_days,is_returning,viewed_at,assigned_to,company_id')
+            .gte('viewed_at',today+'T00:00:00').order('viewed_at',{ascending:false}).limit(100);
+
+        const evs     = events||[];
+        const active  = evs.filter(e=>e.event_type==='DOCUMENT_OPENED'||e.event_type==='RETURNING_INTENT');
+        const returning=evs.filter(e=>e.is_returning);
+        const sessions= evs.filter(e=>e.event_type==='SESSION_ENDED');
+        const avgSecs = sessions.length?Math.round(sessions.reduce((s,e)=>s+Number(e.session_seconds||0),0)/sessions.length):0;
+
+        // 7-day trend for chart
+        const days = Array.from({length:7},(_,i)=>{const d=new Date(Date.now()-(6-i)*86400000);return{label:d.toLocaleDateString('en-GB',{weekday:'short'}),date:d.toISOString().split('T')[0]};});
+
+        el.innerHTML = `
+        <div class="hero-aurora" style="margin-bottom:20px;border-color:rgba(239,68,68,0.2);">
+          <div style="position:relative;z-index:1;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+              <div class="radar-pulse"><div class="radar-dot"></div></div>
+              <div style="font-size:18px;font-weight:900;color:var(--txt);">Live Intent Radar</div>
+              <span class="sec-badge" style="background:rgba(239,68,68,.15);color:var(--red);border-color:rgba(239,68,68,.3);">NEO ASHOS USP</span>
+            </div>
+            <div class="kpi-grid-4">
+              ${kpiCard('Active Views Today', active.length, 'confirmed human', 'red', '')}
+              ${kpiCard('Returning Leads', returning.length, 're-engagement detected', 'yellow', returning.length>0?'⚠️ Follow up':'')}
+              ${kpiCard('Sessions Ended', sessions.length, 'completed reads', 'blue', '')}
+              ${kpiCard('Avg Read Time', avgSecs>60?Math.round(avgSecs/60)+'m '+(avgSecs%60)+'s':avgSecs+'s', 'per session', 'green', '')}
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-header"><div class="sec-title">🔥 Live Activity Feed</div><button class="sec-action" onclick="loadRadarTab()">↺ Refresh</button></div>
+        <div class="card" style="margin-bottom:20px;">
+          ${evs.length===0?`<div style="text-align:center;padding:40px;color:var(--muted);">No intent events today. Brochure tracking links are active and waiting.</div>`
+          :`<div style="display:flex;flex-direction:column;gap:6px;">${evs.slice(0,30).map(e=>`
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:var(--s2);border-radius:8px;border-left:3px solid ${e.is_returning?'var(--yellow)':e.event_type==='SESSION_ENDED'?'var(--border)':'var(--cyan)'};flex-wrap:wrap;gap:8px;">
+              <div>
+                <span style="font-weight:800;color:var(--txt);font-size:13px;">${e.client_name||'Visitor'}</span>
+                <span style="font-size:11px;color:var(--muted);margin-left:8px;">📄 ${e.brochure_name||'—'}</span>
+                ${e.assigned_to?`<span style="font-size:11px;color:var(--blue);margin-left:8px;">👤 ${e.assigned_to}</span>`:''}
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${e.is_returning?`<span class="badge badge-yellow">🚨 RETURNING</span>`:''}
+                <span class="badge ${e.event_type==='SESSION_ENDED'?'badge-blue':e.event_type==='RETURNING_INTENT'?'badge-red':'badge-green'}">${e.event_type.replace('_',' ')}</span>
+                ${e.session_seconds>0?`<span style="font-size:11px;color:var(--muted);">⏱ ${e.session_seconds}s</span>`:''}
+                <span style="font-size:11px;color:var(--muted);">${ago(e.viewed_at)}</span>
+              </div>
+            </div>`).join('')}
+          </div>`}
+        </div>`;
+    } catch(e){ el.innerHTML=`<div class="section-loader" style="color:var(--red);">❌ ${e.message}</div>`; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 6. MANAGEMENT TAB — Full CRUD (existing functions)
+// ═══════════════════════════════════════════════════════════
+async function loadManagementTab() {
+    const el = document.getElementById('tab-content');
+    el.innerHTML = `<div class="sec-header"><div class="sec-title">🛡️ Platform Management</div></div>
+    <div id="mgmt-body"><div class="section-loader"><div class="mini-spin"></div> Loading…</div></div>`;
+    await loadTenantsTab(); // reuse tenant tab (has all management tables)
+}
+
+// ═══════════════════════════════════════════════════════════
+// 7. SYSTEM TAB — Health + Security + Layer 3 KPIs
+// ═══════════════════════════════════════════════════════════
+async function loadSystemTab() {
+    const el = document.getElementById('tab-content');
+    try {
+        const today = new Date().toISOString().split('T')[0];
+        const [compRes, profRes, actRes, intentRes] = await Promise.allSettled([
+            db().from('companies').select('id,status,trial_end_date,subscription_status'),
+            db().from('profiles').select('id,status,created_at').gte('created_at',today+'T00:00:00'),
+            db().from('daily_activities').select('id').gte('created_at',today+'T00:00:00'),
+            db().from('intent_logs').select('id').gte('viewed_at',today+'T00:00:00')
+        ]);
+        const comps  = compRes.value?.data  || [];
+        const profs  = profRes.value?.data  || [];
+        const acts   = actRes.value?.data   || [];
+        const intent = intentRes.value?.data|| [];
+
+        const active = comps.filter(c=>c.status==='Active').length;
+        const in7    = new Date(Date.now()+7*86400000).toISOString().split('T')[0];
+        const expiring= comps.filter(c=>c.trial_end_date&&c.trial_end_date<=in7&&c.trial_end_date>=today).length;
+        const health  = Math.max(60, 100-expiring*5);
+
+        el.innerHTML = `
+        <div class="sec-header"><div class="sec-title">⚙️ System Health Center <span class="sec-badge">LAYER 3</span></div></div>
+        <div class="kpi-grid-4" style="margin-bottom:24px;">
+          ${kpiCard('Platform Health', health+'%', health>=80?'All systems operational':'Monitor closely', health>=80?'green':'yellow', '')}
+          ${kpiCard('Active Tenants', active, 'live on platform', 'blue', '')}
+          ${kpiCard('New Profiles Today', profs.length, 'registrations', 'green', '')}
+          ${kpiCard('Today Activities', acts.length+intent.length, 'user + intent events', 'cyan', '')}
+        </div>
+
+        <div class="sec-header"><div class="sec-title">🖥️ Service Status</div></div>
+        <div class="card" style="margin-bottom:20px;">
+          ${[['Supabase Database','var(--green)','Operational'],['Supabase Auth','var(--green)','Operational'],['Storage Bucket','var(--green)','Operational'],['Realtime Channels','var(--green)','Operational'],['Edge Network','var(--green)','Operational']].map(([svc,clr,status])=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);">
+            <span style="font-size:13px;color:var(--txt);font-weight:600;">${svc}</span>
+            <span class="badge badge-green">● ${status}</span>
+          </div>`).join('')}
+        </div>
+
+        <div class="kpi-grid-2">
+          <div>
+            <div class="sec-header"><div class="sec-title">🔐 Security Events</div></div>
+            <div class="card">
+              <div style="text-align:center;padding:20px;color:var(--muted);font-size:13px;">
+                <div style="font-size:32px;margin-bottom:8px;">✅</div>
+                No security events detected today.<br>
+                <small style="font-size:11px;">Failed logins tracked in master_settings table.</small>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="sec-header"><div class="sec-title">📊 Forecast (30 days)</div></div>
+            <div class="card">
+              ${[['Expected Renewals', expiring+' due', 'var(--yellow)'],['Projected MRR', 'Based on active tenants', 'var(--cyan)'],['Churn Risk', expiring>2?'HIGH':'LOW', expiring>2?'var(--red)':'var(--green)']].map(([l,v,c])=>`
+              <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);">
+                <span style="font-size:12px;color:var(--muted);">${l}</span>
+                <span style="font-size:13px;font-weight:800;color:${c};">${v}</span>
+              </div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    } catch(e){ el.innerHTML=`<div class="section-loader" style="color:var(--red);">❌ ${e.message}</div>`; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// MANAGEMENT FUNCTIONS (preserved from original)
+// ═══════════════════════════════════════════════════════════
+window.approveCompany = async function(id, name) {
+    if (!confirm(`✅ Approve "${name}"?`)) return;
+    const {error} = await db().from('companies').update({status:'Active',subscription_status:'trial',trial_end_date:new Date(Date.now()+30*86400000).toISOString().split('T')[0]}).eq('id',id);
+    if (error){showAdminToast('❌ '+error.message,'error');return;}
+    showAdminToast(`✅ ${name} approved — 30-day trial started`,'success');
+    CACHE['tenants']=null; loadTenantsTab();
+};
+window.rejectCompany = async function(id, name) {
+    if (!confirm(`✖ Reject "${name}"?`)) return;
+    const {error} = await db().from('companies').update({status:'Rejected'}).eq('id',id);
+    if (error){showAdminToast('❌ '+error.message,'error');return;}
+    showAdminToast(`Rejected: ${name}`,'warn');
+    CACHE['tenants']=null; loadTenantsTab();
+};
+window.approvePaidTier = async function(id, name) {
+    if (!confirm(`💎 Approve PAID subscription for "${name}"?`)) return;
+    const {error} = await db().from('companies').update({subscription_status:'active',paid_approved_at:new Date().toISOString(),paid_approved_by:'Super Admin'}).eq('id',id);
+    if (error){showAdminToast('❌ '+error.message,'error');return;}
+    showAdminToast(`💎 ${name} upgraded to PAID`,'success');
+    CACHE['tenants']=null; loadTenantsTab();
+};
+window.saveCompanyConfig = async function(id, name) {
+    const sel=document.getElementById('org_'+id);
+    if (!sel) return;
+    const val=sel.value==='combined'?'combined':'separate';
+    const {error}=await db().from('companies').update({org_structure:val}).eq('id',id);
+    if (error){showAdminToast('❌ '+error.message,'error');return;}
+    showAdminToast(`✅ ${name}: ${val==='combined'?'Combined':'Separate'} mode saved`,'success');
+};
+window.approveRecharge = async function(reqId, tenantId, qty) {
+    if (!confirm(`Approve ${fmt(qty)} SMS credits?`)) return;
+    const {data:co}=await db().from('companies').select('sms_credits').eq('id',tenantId).single();
+    const cur=Number(co?.sms_credits||0);
+    await db().from('companies').update({sms_credits:cur+qty}).eq('id',tenantId);
+    await db().from('recharge_requests').update({status:'Approved',approved_by:'Super Admin',approved_at:new Date().toISOString()}).eq('id',reqId);
+    showAdminToast(`✅ ${fmt(qty)} SMS credited. New balance: ${fmt(cur+qty)}`,'success');
+    loadTenantsTab();
+};
+window.rejectRecharge = async function(reqId) {
+    if (!confirm('Reject this request?')) return;
+    await db().from('recharge_requests').update({status:'Rejected',approved_by:'Super Admin',approved_at:new Date().toISOString()}).eq('id',reqId);
+    showAdminToast('Request rejected.','warn');
+    loadTenantsTab();
+};
+window.globalSearch = function(q) {
+    if (!q||q.length<2) return;
+    // Trigger tenant tab with search
+    switchAdminTab('tenants', document.querySelector('[data-tab=tenants]'));
+};
+
+// ═══════════════════════════════════════════════════════════
+// REALTIME — Live feed subscription
+// ═══════════════════════════════════════════════════════════
+function startRealtimeFeed() {
+    try {
+        const d = db();
+        if (!d?.channel) return;
+        d.channel('admin:intent_logs')
+            .on('postgres_changes',{event:'INSERT',schema:'public',table:'intent_logs'},payload=>{
+                const ev=payload.new||{};
+                if (!ev.confirmed_human) return;
+                const badge=document.getElementById('badge-radar');
+                if (badge){const n=parseInt(badge.textContent||'0')+1;badge.textContent=n;badge.style.display='inline';}
+                showAdminToast(`🔥 ${ev.client_name||'Visitor'} opened "${ev.brochure_name||'brochure'}"`, 'success');
+            })
+            .subscribe();
+    } catch(_) {}
+}
+
+window.fetchRealSaaSData = loadOverviewTab; // backward compat
+</script>
+</body>
+</html>

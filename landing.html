@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Primary SEO -->
+<title>Neo AshOS — Bangladesh's #1 Real Estate ERP Platform | 70+ Modules</title>
+<meta name="description" content="Neo AshOS is Bangladesh's most complete Real Estate ERP. CRM, Sales, HR, Accounts, Construction, Legal, Live Intent Radar — 70+ modules in one platform. 30-day free trial.">
+<meta name="keywords" content="Real Estate ERP Bangladesh, Real Estate CRM Bangladesh, Property Management Software Bangladesh, Real Estate Software BD, Construction Management Software Bangladesh, Real Estate HRM Bangladesh">
+<meta name="robots" content="index, follow">
+<meta name="author" content="Neo AshOS">
+<link rel="canonical" href="https://neoashos.com/">
+
+<!-- Open Graph -->
+<meta property="og:type"        content="website">
+<meta property="og:url"         content="https://neoashos.com/">
+<meta property="og:title"       content="Neo AshOS — Bangladesh's #1 Real Estate ERP | 70+ Modules">
+<meta property="og:description" content="The only Real Estate ERP in Bangladesh with Live Buyer Intent Tracking. CRM, HR, Accounts, Construction, Legal — all in one platform.">
+<meta property="og:image"       content="https://neoashos.com/og-image.jpg">
+<meta property="og:locale"      content="en_BD">
+
+<!-- Twitter Card -->
+<meta name="twitter:card"        content="summary_large_image">
+<meta name="twitter:title"       content="Neo AshOS — Bangladesh's #1 Real Estate ERP">
+<meta name="twitter:description" content="70+ modules. One platform. Built exclusively for Bangladesh Real Estate.">
+<meta name="twitter:image"       content="https://neoashos.com/og-image.jpg">
+
+<!-- Schema.org Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Neo AshOS",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web Browser",
+  "description": "Bangladesh's #1 Real Estate ERP Platform with 70+ modules including CRM, HR, Accounts, Construction Management, Legal, and Live Intent Radar.",
+  "url": "https://neoashos.com",
+  "offers": [
+    {"@type":"Offer","name":"Starter","price":"2999","priceCurrency":"BDT","billingIncrement":"P1M"},
+    {"@type":"Offer","name":"Professional","price":"7999","priceCurrency":"BDT","billingIncrement":"P1M"},
+    {"@type":"Offer","name":"Enterprise","price":"0","priceCurrency":"BDT","description":"Custom pricing"}
+  ],
+  "featureList": "CRM, Lead Management, HR, Payroll, Accounts, Construction Management, Legal, Live Intent Radar, Inventory, Project Management",
+  "applicationSubCategory": "Real Estate Management Software",
+  "inLanguage": "en",
+  "availableOnDevice": "Desktop, Mobile",
+  "softwareVersion": "4.0"
+}
+</script>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #020817;
+  --s1:      #0a1628;
+  --s2:      #0f1f38;
+  --blue:    #0D4DA8;
+  --cyan:    #11D9FF;
+  --green:   #10b981;
+  --yellow:  #f59e0b;
+  --red:     #ef4444;
+  --txt:     #f1f5f9;
+  --muted:   #64748b;
+  --border:  rgba(255,255,255,0.07);
+  --r:       12px;
+}
+
+html { scroll-behavior: smooth; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--txt); overflow-x: hidden; line-height: 1.6; }
+
+/* ── NAV ─────────────────────────────────────── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+  background: rgba(2,8,23,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 5%; height: 62px;
+}
+.nav-logo { font-size: 18px; font-weight: 900; color: var(--txt); display: flex; align-items: center; gap: 8px; }
+.nav-logo span { color: var(--cyan); }
+.nav-links { display: flex; align-items: center; gap: 28px; }
+.nav-links a { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; transition: color .2s; }
+.nav-links a:hover { color: var(--txt); }
+.nav-cta { background: var(--blue); color: #fff; border: none; padding: 9px 22px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px; text-decoration: none; transition: opacity .2s; }
+.nav-cta:hover { opacity: .85; }
+
+/* ── HERO ────────────────────────────────────── */
+.hero {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 100px 5% 60px;
+  position: relative; overflow: hidden;
+}
+.hero-aurora {
+  position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(13,77,168,0.35), transparent),
+              radial-gradient(ellipse 50% 40% at 20% 80%, rgba(17,217,255,0.08), transparent),
+              radial-gradient(ellipse 60% 50% at 80% 60%, rgba(16,185,129,0.06), transparent);
+}
+.hero-content { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(17,217,255,0.1); border: 1px solid rgba(17,217,255,0.25);
+  color: var(--cyan); padding: 6px 18px; border-radius: 20px;
+  font-size: 12px; font-weight: 700; letter-spacing: .6px;
+  margin-bottom: 28px; text-transform: uppercase;
+}
+.hero-badge::before { content: ''; width: 7px; height: 7px; background: var(--cyan); border-radius: 50%; animation: pulse-c 1.5s infinite; }
+@keyframes pulse-c { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.6)} }
+
+.hero h1 {
+  font-size: clamp(32px, 5.5vw, 62px);
+  font-weight: 900; line-height: 1.1; margin-bottom: 22px;
+  letter-spacing: -1px;
+}
+.hero h1 em { font-style: normal; color: var(--cyan); }
+.hero h1 strong { color: #fff; }
+
+.hero-sub { font-size: clamp(15px, 2vw, 18px); color: var(--muted); max-width: 580px; margin: 0 auto 36px; line-height: 1.7; }
+
+.hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 56px; }
+.btn-primary-lg {
+  background: linear-gradient(135deg, var(--blue), #062a6a);
+  color: #fff; border: none; padding: 15px 36px; border-radius: 10px;
+  font-size: 15px; font-weight: 800; cursor: pointer; text-decoration: none;
+  box-shadow: 0 8px 30px rgba(13,77,168,0.4); transition: transform .2s, box-shadow .2s;
+}
+.btn-primary-lg:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(13,77,168,0.5); }
+.btn-ghost-lg {
+  background: transparent; color: var(--txt); border: 1.5px solid var(--border);
+  padding: 15px 36px; border-radius: 10px; font-size: 15px; font-weight: 700;
+  cursor: pointer; text-decoration: none; transition: border-color .2s, color .2s;
+}
+.btn-ghost-lg:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* Hero stats strip */
+.hero-stats { display: flex; gap: 40px; justify-content: center; flex-wrap: wrap; }
+.hero-stat { text-align: center; }
+.hero-stat-num { font-size: 28px; font-weight: 900; color: var(--txt); line-height: 1; }
+.hero-stat-num span { color: var(--cyan); }
+.hero-stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .7px; margin-top: 4px; }
+.hero-divider { width: 1px; background: var(--border); align-self: stretch; }
+
+/* ── SECTION BASE ────────────────────────────── */
+section { padding: 90px 5%; }
+.sec-label { font-size: 11px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 12px; }
+.sec-title { font-size: clamp(24px, 3.5vw, 40px); font-weight: 900; color: var(--txt); margin-bottom: 14px; line-height: 1.2; }
+.sec-sub { font-size: 15px; color: var(--muted); max-width: 560px; line-height: 1.7; }
+.text-center { text-align: center; }
+.text-center .sec-sub { margin: 0 auto; }
+
+/* ── USP BAND ────────────────────────────────── */
+.usp-band {
+  background: linear-gradient(135deg, rgba(239,68,68,0.08), rgba(13,77,168,0.12));
+  border-top: 1px solid rgba(239,68,68,0.15);
+  border-bottom: 1px solid rgba(239,68,68,0.15);
+  padding: 60px 5%;
+}
+.usp-inner { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+.usp-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #f87171; padding: 5px 14px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; margin-bottom: 16px; }
+.usp-badge::before { content: ''; width: 7px; height: 7px; background: var(--red); border-radius: 50%; animation: pulse-c 1s infinite; }
+.usp-title { font-size: clamp(22px, 3vw, 36px); font-weight: 900; color: var(--txt); margin-bottom: 14px; line-height: 1.2; }
+.usp-desc { font-size: 14px; color: var(--muted); line-height: 1.8; margin-bottom: 24px; }
+.usp-features { display: flex; flex-direction: column; gap: 10px; }
+.usp-feat { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--txt); }
+.usp-feat::before { content: '✓'; color: var(--red); font-weight: 900; font-size: 14px; }
+.usp-radar-box {
+  background: rgba(10,22,40,0.8); border: 1px solid rgba(239,68,68,0.2);
+  border-radius: var(--r); padding: 20px; position: relative; overflow: hidden;
+}
+.radar-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.radar-dot-live { width: 8px; height: 8px; background: var(--red); border-radius: 50%; animation: pulse-c .8s infinite; }
+.radar-title { font-size: 12px; font-weight: 800; color: var(--txt); text-transform: uppercase; letter-spacing: .6px; }
+.radar-feed { display: flex; flex-direction: column; gap: 8px; }
+.radar-item { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-left: 3px solid var(--red); border-radius: 6px; padding: 10px 12px; font-size: 12px; }
+.radar-client { font-weight: 800; color: var(--txt); }
+.radar-action { color: var(--muted); margin-top: 2px; }
+.radar-badge { display: inline-block; background: rgba(239,68,68,0.15); color: #f87171; padding: 1px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; float: right; }
+.radar-badge.returning { background: rgba(245,158,11,0.15); color: var(--yellow); }
+
+/* ── MODULES GRID ────────────────────────────── */
+.modules-section { background: var(--bg); }
+.modules-grid { max-width: 1200px; margin: 48px auto 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.module-card {
+  background: var(--s1); border: 1px solid var(--border); border-radius: var(--r);
+  padding: 22px; transition: border-color .2s, transform .2s;
+}
+.module-card:hover { border-color: rgba(17,217,255,0.2); transform: translateY(-2px); }
+.module-icon { font-size: 26px; margin-bottom: 12px; }
+.module-name { font-size: 14px; font-weight: 800; color: var(--txt); margin-bottom: 6px; }
+.module-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.module-count { font-size: 10px; font-weight: 700; color: var(--cyan); margin-top: 10px; text-transform: uppercase; letter-spacing: .5px; }
+
+/* ── HOW IT WORKS ────────────────────────────── */
+.steps-section { background: var(--s1); }
+.steps-grid { max-width: 900px; margin: 48px auto 0; display: grid; grid-template-columns: repeat(3,1fr); gap: 32px; }
+.step-card { text-align: center; padding: 32px 20px; }
+.step-num { width: 48px; height: 48px; background: linear-gradient(135deg,var(--blue),#062a6a); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; color: #fff; margin: 0 auto 16px; }
+.step-title { font-size: 16px; font-weight: 800; color: var(--txt); margin-bottom: 8px; }
+.step-desc { font-size: 13px; color: var(--muted); line-height: 1.7; }
+.steps-arrow { display: none; }
+
+/* ── PRICING ─────────────────────────────────── */
+.pricing-section { background: var(--bg); }
+.pricing-grid { max-width: 1000px; margin: 48px auto 0; display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+.price-card {
+  background: var(--s1); border: 1px solid var(--border);
+  border-radius: 16px; padding: 32px 28px; position: relative;
+  transition: transform .2s;
+}
+.price-card:hover { transform: translateY(-3px); }
+.price-card.featured {
+  background: linear-gradient(165deg, #0a1f44, #0d2a58);
+  border-color: var(--cyan); box-shadow: 0 0 40px rgba(17,217,255,0.12);
+}
+.price-popular {
+  position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+  background: var(--cyan); color: #020817; font-size: 11px; font-weight: 900;
+  padding: 4px 16px; border-radius: 20px; text-transform: uppercase; letter-spacing: .5px;
+  white-space: nowrap;
+}
+.price-plan { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px; }
+.price-amount { font-size: 36px; font-weight: 900; color: var(--txt); line-height: 1; margin-bottom: 4px; }
+.price-amount span { font-size: 15px; font-weight: 600; color: var(--muted); }
+.price-billed { font-size: 11px; color: var(--muted); margin-bottom: 20px; }
+.price-users { font-size: 12px; font-weight: 700; color: var(--cyan); margin-bottom: 20px; }
+.price-divider { height: 1px; background: var(--border); margin-bottom: 20px; }
+.price-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+.price-features li { font-size: 13px; color: var(--muted); display: flex; align-items: flex-start; gap: 8px; }
+.price-features li::before { content: '✓'; color: var(--green); font-weight: 900; flex-shrink: 0; margin-top: 1px; }
+.price-features li.no::before { content: '–'; color: var(--border); }
+.price-features li.no { color: rgba(100,116,139,0.5); }
+.price-btn {
+  width: 100%; padding: 12px; border-radius: 8px; font-size: 14px;
+  font-weight: 800; cursor: pointer; text-decoration: none;
+  display: block; text-align: center; transition: opacity .2s;
+}
+.price-btn:hover { opacity: .85; }
+.price-btn-primary { background: linear-gradient(135deg,var(--blue),#062a6a); color: #fff; border: none; }
+.price-btn-featured { background: var(--cyan); color: #020817; border: none; }
+.price-btn-ghost { background: transparent; color: var(--muted); border: 1.5px solid var(--border); }
+.price-note { text-align: center; margin-top: 28px; font-size: 12px; color: var(--muted); }
+.price-note strong { color: var(--green); }
+
+/* ── FAQ ─────────────────────────────────────── */
+.faq-section { background: var(--s1); }
+.faq-grid { max-width: 780px; margin: 48px auto 0; display: flex; flex-direction: column; gap: 4px; }
+.faq-item { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.faq-q {
+  width: 100%; text-align: left; background: transparent;
+  border: none; color: var(--txt); padding: 18px 20px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.faq-q::after { content: '+'; font-size: 20px; color: var(--cyan); font-weight: 300; flex-shrink: 0; transition: transform .2s; }
+.faq-item.open .faq-q::after { transform: rotate(45deg); }
+.faq-a { display: none; padding: 0 20px 18px; font-size: 13px; color: var(--muted); line-height: 1.8; }
+.faq-item.open .faq-a { display: block; }
+
+/* ── FINAL CTA ───────────────────────────────── */
+.cta-section {
+  padding: 100px 5%;
+  background: linear-gradient(135deg, #020817, #061428, #0a1a38);
+  text-align: center; position: relative; overflow: hidden;
+}
+.cta-section::before {
+  content: ''; position: absolute; top: -50%; left: 50%; transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse, rgba(13,77,168,0.25), transparent 70%);
+}
+.cta-section > * { position: relative; z-index: 1; }
+.cta-title { font-size: clamp(26px, 4vw, 48px); font-weight: 900; color: var(--txt); margin-bottom: 14px; }
+.cta-sub { font-size: 16px; color: var(--muted); margin-bottom: 36px; }
+.cta-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+/* ── FOOTER ──────────────────────────────────── */
+footer {
+  background: var(--s1); border-top: 1px solid var(--border);
+  padding: 48px 5% 28px;
+}
+.footer-grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+.footer-brand p { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.7; max-width: 260px; }
+.footer-col h4 { font-size: 12px; font-weight: 700; color: var(--txt); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 14px; }
+.footer-col a { display: block; font-size: 13px; color: var(--muted); text-decoration: none; margin-bottom: 8px; transition: color .2s; }
+.footer-col a:hover { color: var(--txt); }
+.footer-bottom { max-width: 1100px; margin: 0 auto; padding-top: 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); flex-wrap: wrap; gap: 8px; }
+.footer-bottom strong { color: var(--cyan); }
+
+/* ── RESPONSIVE ──────────────────────────────── */
+@media (max-width: 900px) {
+  .usp-inner { grid-template-columns: 1fr; gap: 32px; }
+  .pricing-grid { grid-template-columns: 1fr; max-width: 420px; }
+  .steps-grid { grid-template-columns: 1fr; gap: 0; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .nav-links { display: none; }
+}
+@media (max-width: 600px) {
+  .hero-stats { gap: 20px; }
+  .hero-divider { display: none; }
+  .footer-grid { grid-template-columns: 1fr; }
+  section { padding: 60px 5%; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+    <rect width="28" height="28" rx="7" fill="#0D4DA8"/>
+    <path d="M7 20L12 8L14 14L16 10L19 20" stroke="#11D9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="21" cy="9" r="2.5" fill="#11D9FF" opacity="0.9"/>
+  </svg>
+  Neo<span>AshOS</span>
+</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+    <a href="#contact">Contact</a>
+  </div>
+  <a href="https://neoashos-web.netlify.app/register" class="nav-cta">Start Free Trial →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-aurora"></div>
+  <div class="hero-content">
+    <div class="hero-badge">🇧🇩 Bangladesh's #1 Real Estate Platform</div>
+
+    <h1>
+      <strong>The Complete Real Estate OS</strong><br>
+      Built for <em>Bangladesh</em>
+    </h1>
+
+    <p class="hero-sub">
+      From first lead to final handover — CRM, Sales, HR, Accounts, Construction, Legal, and the world's first <strong style="color:#f1f5f9;">Live Buyer Intent Radar</strong>, all in one platform.
+    </p>
+
+    <div class="hero-btns">
+      <a href="https://neoashos-web.netlify.app/register" class="btn-primary-lg">🚀 Start 30-Day Free Trial</a>
+      <a href="#features" class="btn-ghost-lg">See All 70+ Modules ↓</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-num">70<span>+</span></div>
+        <div class="hero-stat-label">Modules</div>
+      </div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">89<span>+</span></div>
+        <div class="hero-stat-label">Data Tables</div>
+      </div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">13<span>+</span></div>
+        <div class="hero-stat-label">Departments</div>
+      </div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">30<span></span></div>
+        <div class="hero-stat-label">Day Free Trial</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- USP BAND — Live Intent Radar -->
+<div class="usp-band">
+  <div class="usp-inner">
+    <div>
+      <div class="usp-badge">🔥 Exclusive Feature — No Competitor Has This</div>
+      <h2 class="usp-title">Know Exactly Who Is Reading Your Brochure — Right Now</h2>
+      <p class="usp-desc">
+        Neo AshOS is the only real estate platform in Bangladesh with <strong style="color:#f1f5f9;">Live Intent Radar</strong> — real-time tracking of every brochure your sales team shares. See who opened it, how long they read, and when they come back. Odoo doesn't have it. ERPNext doesn't have it. Zoho doesn't have it.
+      </p>
+      <div class="usp-features">
+        <div class="usp-feat">Live alerts when a buyer opens your brochure</div>
+        <div class="usp-feat">Returning visitor detection — 🚨 "Hot Lead" alert</div>
+        <div class="usp-feat">Read time tracking per session</div>
+        <div class="usp-feat">Auto-notify assigned salesperson instantly</div>
+        <div class="usp-feat">Anti-bot verification — only real human views count</div>
+      </div>
+    </div>
+    <div class="usp-radar-box">
+      <div class="radar-header">
+        <div class="radar-dot-live"></div>
+        <div class="radar-title">Live Intent Radar</div>
+        <span style="margin-left:auto;font-size:11px;color:var(--muted);">Live · Now</span>
+      </div>
+      <div class="radar-feed">
+        <div class="radar-item">
+          <span class="radar-badge returning">🚨 RETURNING</span>
+          <div class="radar-client">Karim Ahmed</div>
+          <div class="radar-action">📄 Cox Holiday Inn Brochure · 4 min read · 2nd visit</div>
+        </div>
+        <div class="radar-item">
+          <span class="radar-badge">🔥 Viewing</span>
+          <div class="radar-client">Sarah Islam</div>
+          <div class="radar-action">📄 Bashundhara Project · reading now · 1st visit</div>
+        </div>
+        <div class="radar-item">
+          <span class="radar-badge">🔥 Viewing</span>
+          <div class="radar-client">Mohammad Hasan</div>
+          <div class="radar-action">📄 Lake City Tower · 7 min read · 3rd visit</div>
+        </div>
+        <div class="radar-item" style="opacity:.6;">
+          <div class="radar-client">Fatema Begum</div>
+          <div class="radar-action">📄 Gulshan Heights · Session ended · 12 min total</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES / MODULES -->
+<section class="modules-section" id="features">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="text-center">
+      <div class="sec-label">Complete Platform</div>
+      <h2 class="sec-title">Every Module Your Real Estate Company Needs</h2>
+      <p class="sec-sub">No more juggling Excel, WhatsApp, and 5 different software. Neo AshOS replaces them all.</p>
+    </div>
+    <div class="modules-grid">
+
+      <div class="module-card">
+        <div class="module-icon">🎯</div>
+        <div class="module-name">CRM & Lead Management</div>
+        <div class="module-desc">Full pipeline — New, Follow-up, Site Visit, Booked. Lead source tracking, call logs, and smart assignment.</div>
+        <div class="module-count">4 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">📊</div>
+        <div class="module-name">Sales Management</div>
+        <div class="module-desc">Team targets, XP gamification, leaderboards, deal closing engine, commissions auto-calculated.</div>
+        <div class="module-count">8 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">🔥</div>
+        <div class="module-name">Live Intent Radar</div>
+        <div class="module-desc">Real-time brochure tracking, returning buyer alerts, session duration, salesperson notifications.</div>
+        <div class="module-count">3 sub-modules · Exclusive</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">🔄</div>
+        <div class="module-name">CR & EMI Recovery</div>
+        <div class="module-desc">Client recovery dashboard, EMI collection log, follow-up scheduler, dual-method SMS engine.</div>
+        <div class="module-count">5 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">👩‍💼</div>
+        <div class="module-name">HR Management</div>
+        <div class="module-desc">Employee records, GPS attendance, leave management, recruitment pipeline, salary increments.</div>
+        <div class="module-count">10 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">💵</div>
+        <div class="module-name">Payroll & Salary</div>
+        <div class="module-desc">Salary sheets, Eid bonus, deductions, multi-level approval chain (HR → Chief → Accounts → Employee).</div>
+        <div class="module-count">4 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">🏦</div>
+        <div class="module-name">Accounts & Finance</div>
+        <div class="module-desc">Collections, outstanding due, Smart AI Journal, expense tracking, salary disbursement.</div>
+        <div class="module-count">4 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">🏗️</div>
+        <div class="module-name">Construction Management</div>
+        <div class="module-desc">Daily site reports, QC inspections, material approvals, engineering tasks, project milestones.</div>
+        <div class="module-count">7 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">⚖️</div>
+        <div class="module-name">Legal Department</div>
+        <div class="module-desc">Case management, deed registration, mutation tracking, document vault with expiry alerts, lawyer database.</div>
+        <div class="module-count">8 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">🗺️</div>
+        <div class="module-name">Land Acquisition</div>
+        <div class="module-desc">Land prospects pipeline, দাগ/খতিয়ান records, JV deal negotiation, floor split calculator.</div>
+        <div class="module-count">3 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">🏠</div>
+        <div class="module-name">Handover & After Sales</div>
+        <div class="module-desc">Unit handover checklist, snag recording, warranty claims, maintenance request management.</div>
+        <div class="module-count">4 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">📢</div>
+        <div class="module-name">Marketing</div>
+        <div class="module-desc">Campaign management, budget approval chain, lead source analytics, ROI tracking.</div>
+        <div class="module-count">2 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">📦</div>
+        <div class="module-name">Inventory & Logistics</div>
+        <div class="module-desc">Stock management, IN/OUT log, low stock alerts, vendor database, purchase requests.</div>
+        <div class="module-count">5 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">📐</div>
+        <div class="module-name">Architecture & Engineering</div>
+        <div class="module-desc">Design version tracking, revision management, project management with milestones, contractor database.</div>
+        <div class="module-count">4 sub-modules</div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-icon">💻</div>
+        <div class="module-name">IT & Admin Operations</div>
+        <div class="module-desc">IT device tracking, helpdesk tickets, notices, meetings, facilities booking, vehicle management.</div>
+        <div class="module-count">7 sub-modules</div>
+      </div>
+
+      <div class="module-card" style="border-color:rgba(17,217,255,0.15);background:rgba(17,217,255,0.03);">
+        <div class="module-icon">👑</div>
+        <div class="module-name">MD Executive Control Center</div>
+        <div class="module-desc">Full company overview, all 13 department dashboards, salary approval, team performance at a glance.</div>
+        <div class="module-count">13 departments unified</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="steps-section">
+  <div style="max-width:900px;margin:0 auto;">
+    <div class="text-center">
+      <div class="sec-label">Getting Started</div>
+      <h2 class="sec-title">Up and Running in Under 24 Hours</h2>
+      <p class="sec-sub">No installation. No IT team required. Your entire company is live the same day.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <div class="step-title">Register Your Company</div>
+        <div class="step-desc">Fill in your company details. Takes 2 minutes. No credit card needed for the free trial.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <div class="step-title">Get Approved</div>
+        <div class="step-desc">Our team activates your account within a few hours and sets up your 30-day free trial.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <div class="step-title">Add Your Team & Go Live</div>
+        <div class="step-desc">Invite employees, set departments and roles. All 70+ modules are available from day one.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing-section" id="pricing">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="text-center">
+      <div class="sec-label">Simple Pricing</div>
+      <h2 class="sec-title">No Hidden Fees. All Modules Included.</h2>
+      <p class="sec-sub">Every plan includes all 70+ modules. You only pay based on company size.</p>
+    </div>
+    <div class="pricing-grid">
+
+      <!-- Starter -->
+      <div class="price-card">
+        <div class="price-plan">Starter</div>
+        <div class="price-amount">৳২,৯৯৯ <span>/month</span></div>
+        <div class="price-billed">Billed monthly · Cancel anytime</div>
+        <div class="price-users">✦ Up to 10 Users</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li>All 70+ modules included</li>
+          <li>CRM & Lead Management</li>
+          <li>HR & Payroll</li>
+          <li>Accounts & Finance</li>
+          <li>Live Intent Radar (500 events/mo)</li>
+          <li>SMS Wallet (50 SMS included)</li>
+          <li>Email support</li>
+          <li class="no">White-label branding</li>
+          <li class="no">Dedicated account manager</li>
+        </ul>
+        <a href="https://neoashos-web.netlify.app/register" class="price-btn price-btn-primary">Start Free Trial</a>
+      </div>
+
+      <!-- Professional -->
+      <div class="price-card featured">
+        <div class="price-popular">⭐ Most Popular</div>
+        <div class="price-plan">Professional</div>
+        <div class="price-amount">৳৭,৯৯৯ <span>/month</span></div>
+        <div class="price-billed">Billed monthly · Cancel anytime</div>
+        <div class="price-users">✦ Up to 50 Users</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li>Everything in Starter</li>
+          <li>Unlimited Live Intent events</li>
+          <li>SMS Wallet (200 SMS included)</li>
+          <li>Construction & Legal modules</li>
+          <li>Land Acquisition & Architecture</li>
+          <li>Advanced Reporting Hub</li>
+          <li>Priority support</li>
+          <li>Custom org structure setup</li>
+          <li class="no">White-label branding</li>
+        </ul>
+        <a href="https://neoashos-web.netlify.app/register" class="price-btn price-btn-featured">Start Free Trial</a>
+      </div>
+
+      <!-- Enterprise -->
+      <div class="price-card">
+        <div class="price-plan">Enterprise</div>
+        <div class="price-amount" style="font-size:28px;">Custom</div>
+        <div class="price-billed">Tailored to your company size</div>
+        <div class="price-users">✦ Unlimited Users</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li>Everything in Professional</li>
+          <li>White-label branding</li>
+          <li>Dedicated account manager</li>
+          <li>Custom module development</li>
+          <li>On-site training</li>
+          <li>SLA guarantee</li>
+          <li>Custom integrations</li>
+          <li>Data migration support</li>
+          <li>24/7 phone support</li>
+        </ul>
+        <a href="mailto:info@neoashos.com" class="price-btn price-btn-ghost">Contact Sales →</a>
+      </div>
+
+    </div>
+    <p class="price-note">
+      <strong>✓ 30-day free trial on all plans.</strong> No credit card required. Full access to every module.
+    </p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq-section" id="faq">
+  <div style="max-width:780px;margin:0 auto;">
+    <div class="text-center">
+      <div class="sec-label">FAQ</div>
+      <h2 class="sec-title">Common Questions</h2>
+    </div>
+    <div class="faq-grid">
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">What is Live Intent Radar and why is it important?</button>
+        <div class="faq-a">Live Intent Radar shows you in real-time when a potential buyer opens your project brochure, how long they read it, and whether they came back. When a buyer visits your brochure 3 times in a week, they are very likely interested — your salesperson gets an instant alert to follow up at exactly the right moment. No other real estate ERP in Bangladesh has this feature.</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">How is Neo AshOS different from Odoo or ERPNext?</button>
+        <div class="faq-a">Odoo and ERPNext are generic ERP platforms designed for manufacturing and retail — they require months of expensive customization to work for real estate. Neo AshOS is built exclusively for Bangladesh real estate companies from day one. Modules like Land Acquisition (দাগ/খতিয়ান tracking), JV deal management, Live Intent Radar, and Deed Registration are built-in — not add-ons.</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">Do I need an IT team to set it up?</button>
+        <div class="faq-a">No. Neo AshOS is a fully cloud-based web application. There is nothing to install. You register, get approved, and your entire company can start using it the same day from any browser on any device — desktop, tablet, or mobile.</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">Is my company's data secure and separate from others?</button>
+        <div class="faq-a">Yes. Neo AshOS uses a multi-tenant architecture with Row Level Security (RLS) enforced at the database level. Your company's data is completely isolated — it is technically impossible for another company using Neo AshOS to see your leads, employees, accounts, or any other data.</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">Can I use Neo AshOS on mobile?</button>
+        <div class="faq-a">Yes. The platform is fully responsive and works on smartphones and tablets. Sales executives use it to log calls and update leads on the go. The Live Intent Radar alerts also work on mobile — your salesperson gets notified the moment a buyer opens a brochure.</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">What happens after the 30-day free trial?</button>
+        <div class="faq-a">After the trial, you choose a plan that fits your company size. All your data is preserved. If you decide not to continue, we will provide a full data export so you never lose your information. There is no pressure and no automatic charge.</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="cta-section" id="contact">
+  <h2 class="cta-title">Ready to Run Your Entire Real Estate Business<br>from One Dashboard?</h2>
+  <p class="cta-sub">Join Bangladesh's fastest-growing real estate companies on Neo AshOS. Free for 30 days.</p>
+  <div class="cta-btns">
+    <a href="https://neoashos-web.netlify.app/register" class="btn-primary-lg">🚀 Start Free Trial — No Card Needed</a>
+    <a href="mailto:info@neoashos.com" class="btn-ghost-lg">📞 Talk to Sales</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="nav-logo" style="font-size:16px;">
+  <svg width="22" height="22" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+    <rect width="28" height="28" rx="7" fill="#0D4DA8"/>
+    <path d="M7 20L12 8L14 14L16 10L19 20" stroke="#11D9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="21" cy="9" r="2.5" fill="#11D9FF" opacity="0.9"/>
+  </svg>
+  Neo<span>AshOS</span>
+</div>
+      <p>Bangladesh's #1 Real Estate ERP Platform. 70+ modules built exclusively for the real estate industry.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="#features">All Modules</a>
+      <a href="#pricing">Pricing</a>
+      <a href="https://neoashos-web.netlify.app/register">Free Trial</a>
+      <a href="https://neoashos-web.netlify.app/admin">Admin Panel</a>
+    </div>
+    <div class="footer-col">
+      <h4>Modules</h4>
+      <a href="#features">CRM & Sales</a>
+      <a href="#features">HR & Payroll</a>
+      <a href="#features">Legal</a>
+      <a href="#features">Construction</a>
+    </div>
+    <div class="footer-col" id="contact">
+      <h4>Contact</h4>
+      <a href="mailto:info@neoashos.com">info@neoashos.com</a>
+      <a href="mailto:support@neoashos.com">support@neoashos.com</a>
+      <a href="https://neoashos-web.netlify.app/register">Start Free Trial</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 <strong>Neo AshOS</strong>. Bangladesh's #1 Real Estate ERP.</span>
+    <span>Built for Bangladesh Real Estate · Real Estate ERP Bangladesh · Property Management Software BD</span>
+  </div>
+</footer>
+
+<script>
+function toggleFaq(btn) {
+    const item = btn.closest('.faq-item');
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item.open').forEach(el => el.classList.remove('open'));
+    if (!isOpen) item.classList.add('open');
+}
+
+// Animate hero stats on load
+document.addEventListener('DOMContentLoaded', () => {
+    const stats = document.querySelectorAll('.hero-stat-num');
+    stats.forEach(el => {
+        const target = parseInt(el.textContent);
+        if (isNaN(target)) return;
+        const suffix = el.querySelector('span')?.textContent || '';
+        let count = 0;
+        const step = Math.ceil(target / 40);
+        const timer = setInterval(() => {
+            count = Math.min(count + step, target);
+            el.innerHTML = count + `<span>${suffix}</span>`;
+            if (count >= target) clearInterval(timer);
+        }, 30);
+    });
+
+    // Scroll reveal
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+            if (e.isIntersecting) {
+                e.target.style.opacity = '1';
+                e.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.module-card, .step-card, .price-card').forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(20px)';
+        el.style.transition = 'opacity .5s ease, transform .5s ease';
+        observer.observe(el);
+    });
+});
+</script>
+</body>
+</html>

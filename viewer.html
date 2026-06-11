@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo AshOS - Secure Document Viewer</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { height: 100%; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8fafc; }
+
+        .top-bar {
+            background: #072B67;
+            color: white;
+            padding: 11px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 100;
+        }
+        .pulse-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #10b981;
+            animation: blink 1s infinite;
+            margin-right: 7px;
+            vertical-align: middle;
+        }
+        @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        iframe { width: 100%; height: calc(100vh - 44px); border: none; display: block; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div>🛡️ Neo AshOS Secure Viewer</div>
+        <div style="font-size:12px; color:#a7f3d0;">
+            <span class="pulse-dot"></span>
+            <span id="timer">Establishing secure connection...</span>
+        </div>
+    </div>
+    <iframe id="docFrame" src="about:blank"></iframe>
+
+    <script src="supabase-config.js"></script>
+    <script>
+        // ─── URL params ───
+        const params   = new URLSearchParams(window.location.search);
+        const leadName = params.get('lead')    || 'Unknown Client';
+        const project  = params.get('project') || 'Project';
+        const fileUrl  = params.get('url')     || '';
+
+        // ─── Set iframe src ───
+        if (fileUrl) {
+            let finalUrl = fileUrl;
+            if (fileUrl.includes('.pdf') && !fileUrl.includes('127.0.0.1') && !fileUrl.includes('localhost')) {
+                finalUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(fileUrl)}&embedded=true`;
+            }
+            document.getElementById('docFrame').src = finalUrl;
+        }
+
+        // ─── Tracking state ───
+        let seconds       = 0;
+        let timerInterval = null;
+        let broadcastInt  = null;
+        let channel       = null;
+
+        // ─── Cleanup function — memory leak fix ───
+        function cleanup() {
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            if (broadcastInt)  { clearInterval(broadcastInt);  broadcastInt  = null; }
+            if (channel) {
+                window.db.removeChannel(channel);
+                channel = null;
+            }
+        }
+
+        // ─── Page unload cleanup ───
+        window.addEventListener('beforeunload', cleanup);
+        window.addEventListener('pagehide',     cleanup);
+
+        // ─── Connect to Radar channel ───
+        channel = window.db.channel('radar-room');
+
+        channel.subscribe((status) => {
+            if (status !== 'SUBSCRIBED') return;
+
+            // Timer
+            timerInterval = setInterval(() => {
+                seconds++;
+                document.getElementById('timer').innerText = `Session Active: ${seconds}s`;
+            }, 1000);
+
+            // Broadcast every 5s
+            broadcastInt = setInterval(() => {
+                const payload = buildPayload();
+                channel.send({
+                    type:    'broadcast',
+                    event:   'live_intent',
+                    payload: payload
+                });
+            }, 5000);
+        });
+
+        // ─── Intent payload builder ───
+        function buildPayload() {
+            let emotion  = '❄️ Skimming (Cold)';
+            let prob     = 20;
+            let pageInfo = 'Just Opened / Quick Look';
+            let pulse    = false;
+            let hint     = 'Client just opened. Wait for action.';
+            let msg      = `Hi ${leadName}, I saw you are checking the ${project} brochure. Need any help?`;
+
+            if (seconds > 10 && seconds <= 25) {
+                emotion  = '🤔 Comparing Options (Warm)';
+                prob     = 55;
+                pageInfo = 'Deep Reading / Exploring';
+                hint     = 'Send 3D Tour video now!';
+                msg      = `Hi ${leadName}, noticing you are checking details for ${project}. Should I share the 3D Virtual Tour? Only 2 corner units left!`;
+            } else if (seconds > 25) {
+                emotion  = '🔥 High Buying Intent (Hot)';
+                prob     = 92;
+                pageInfo = 'Pricing / Core Details (Stuck)';
+                hint     = '🚨 CALL NOW! Pitch EMI Options!';
+                pulse    = true;
+                msg      = `Hi ${leadName}, regarding ${project} pricing — we have a special EMI facility running this week. Let's talk?`;
+            }
+
+            return {
+                id:       leadName,
+                name:     leadName,
+                project:  project,
+                emotion:  emotion,
+                prob:     prob,
+                page:     pageInfo,
+                time:     seconds + 's',
+                wa_msg:   msg,
+                ai_hint:  hint,
+                pulse:    pulse
+            };
+        }
+    </script>
+</body>
+</html>

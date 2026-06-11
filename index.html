@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo AshOS | Enterprise Access</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            background: #072B67;
+        }
+
+        .bg-video {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            object-fit: cover;
+            z-index: -2;
+        }
+
+        .video-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.42);
+            z-index: -1;
+        }
+
+        .access-card {
+            background: rgba(4, 15, 42, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            width: 420px;
+            padding: 42px 34px;
+            border-radius: 18px;
+            box-shadow: 0 8px 36px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .access-card h2 {
+            font-size: 22px;
+            margin: 8px 0 4px;
+        }
+
+        .access-card p {
+            color: rgba(255, 255, 255, 0.65);
+            font-size: 13px;
+            margin-bottom: 24px;
+        }
+
+        .login-input,
+        .login-select {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 14px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 9px;
+            font-size: 14px;
+            color: white;
+            outline: none;
+            transition: 0.25s;
+        }
+
+        .login-input:focus,
+        .login-select:focus {
+            border-color: #11D9FF;
+            background: rgba(0, 0, 0, 0.3);
+            box-shadow: 0 0 0 3px rgba(17, 217, 255, 0.15);
+        }
+
+        .login-input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .login-select option {
+            background: #0D1829;
+            color: white;
+        }
+
+        .btn {
+            border: none;
+            cursor: pointer;
+            color: white;
+            width: 100%;
+            padding: 13px;
+            font-size: 15px;
+            font-weight: 700;
+            border-radius: 9px;
+            transition: 0.25s;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #072B67, #0D4DA8);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(7, 43, 103, 0.5);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, #0D4DA8, #0a50c0);
+        }
+
+        .btn-accent:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(13, 77, 168, 0.5);
+        }
+
+        .two-col {
+            display: flex;
+            gap: 10px;
+        }
+
+        .two-col .login-input,
+        .two-col .login-select {
+            flex: 1;
+        }
+
+        .toggle-link {
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 13px;
+            cursor: pointer;
+            margin-top: 18px;
+            display: inline-block;
+            transition: 0.2s;
+        }
+
+        .toggle-link:hover {
+            color: white;
+            text-decoration: underline;
+        }
+
+        .owner-link {
+            color: #11D9FF;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: underline;
+            display: block;
+            margin-top: 12px;
+            transition: 0.2s;
+        }
+
+        .owner-link:hover {
+            color: #7DEEFF;
+        }
+
+        /* Employee request form box */
+        .reg-box {
+            width: 500px;
+            text-align: left;
+        }
+
+        .reg-box h2 {
+            text-align: center;
+            margin-bottom: 18px;
+            font-size: 20px;
+        }
+
+        .form-label {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 5px;
+            display: block;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Status alert boxes */
+        .alert-box {
+            border-radius: 8px;
+            padding: 12px 15px;
+            font-size: 13px;
+            margin-top: 14px;
+            text-align: left;
+            line-height: 1.6;
+        }
+
+        .alert-warning {
+            background: rgba(255, 180, 0, 0.15);
+            border: 1px solid rgba(255, 180, 0, 0.3);
+            color: #fcd34d;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .alert-info {
+            background: rgba(17, 217, 255, 0.1);
+            border: 1px solid rgba(17, 217, 255, 0.25);
+            color: #7DEEFF;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Video -->
+    <video autoplay muted loop playsinline class="bg-video">
+        <source src="bg-video.mp4" type="video/mp4">
+    </video>
+    <div class="video-overlay"></div>
+
+    <!-- ════════════════════════════════
+         LOGIN BOX
+    ════════════════════════════════ -->
+    <div class="access-card" id="loginBox">
+
+        <img src="neo-ashos-logo.png" alt="Neo AshOS" style="height: 130px; width: auto; filter: saturate(1.1) brightness(1.25); margin-bottom: -10px;">
+        <h2>Neo AshOS</h2>
+        <p>🔒 Secure Enterprise Login</p>
+
+        <form id="loginForm">
+            <input
+                type="email"
+                id="login_email"
+                class="login-input"
+                placeholder="Official Email"
+                required
+                autocomplete="email"
+            >
+            <input
+                type="password"
+                id="login_pass"
+                class="login-input"
+                placeholder="Password"
+                required
+                autocomplete="current-password"
+            >
+            <button type="submit" id="loginBtn" class="btn btn-primary">
+                🔐 Secure Login
+            </button>
+        </form>
+
+        <span class="toggle-link" onclick="toggleForms('register')">
+            New Employee? Request System Access
+        </span>
+        <a href="register.html" class="owner-link">
+            👑 SaaS Owner? Create New Workspace
+        </a>
+
+    </div>
+
+    <!-- ════════════════════════════════
+         EMPLOYEE REQUEST ACCESS BOX
+    ════════════════════════════════ -->
+    <div class="access-card reg-box" id="registerBox" style="display: none;">
+
+        <h2>📝 Request System Access</h2>
+
+        <label class="form-label">Select Your Company</label>
+        <select
+            id="reg_company"
+            class="login-select"
+            style="margin-bottom: 14px;"
+            required
+            onchange="loadCompanyData(this.value)"
+        >
+            <option value="">Loading companies...</option>
+        </select>
+
+        <input
+            type="text"
+            id="reg_fullname"
+            class="login-input"
+            placeholder="👤 Full Name"
+            required
+        >
+
+        <div class="two-col">
+            <input
+                type="email"
+                id="reg_email"
+                class="login-input"
+                placeholder="Official Email"
+                required
+            >
+            <input
+                type="text"
+                id="reg_phone"
+                class="login-input"
+                placeholder="Phone Number"
+                required
+            >
+        </div>
+
+        <div class="two-col">
+            <select id="reg_dept" class="login-select" required>
+                <option value="">-- Department --</option>
+            </select>
+            <select id="reg_role" class="login-select" required>
+                <option value="">-- Role --</option>
+            </select>
+        </div>
+
+        <input
+            type="password"
+            id="reg_pass"
+            class="login-input"
+            placeholder="Create Password (min 6 chars)"
+            required
+        >
+
+        <div class="two-col">
+            <div>
+                <label style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px;">Joining Date *</label>
+                <input
+                    type="date"
+                    id="reg_joining"
+                    class="login-input"
+                    style="margin-bottom:0;"
+                    required
+                >
+            </div>
+            <div>
+                <label style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px;">Base Salary (৳) *</label>
+                <input
+                    type="number"
+                    id="reg_salary"
+                    class="login-input"
+                    style="margin-bottom:0;"
+                    placeholder="e.g. 25000"
+                    min="0"
+                    required
+                >
+            </div>
+        </div>
+
+        <button id="regBtn" class="btn btn-accent" onclick="submitAccessRequest()">
+            Submit Application
+        </button>
+
+        <div
+            id="regStatus"
+            style="min-height: 18px; margin-top: 12px; font-size: 13px; font-weight: 600; text-align: center;"
+        ></div>
+
+        <div style="text-align: center;">
+            <span class="toggle-link" onclick="toggleForms('login')">
+                ⬅ Back to Login
+            </span>
+        </div>
+
+    </div>
+
+    <script src="supabase-config.js"></script>
+    <script>
+
+        // ════════════════════════════════════════════════════════
+        // IDX-001 FIX: Already logged-in check
+        // শুধু session থাকলেই dashboard-এ পাঠানো হবে না।
+        // email_confirmed_at এবং subscription_status ও check করা হবে।
+        // ════════════════════════════════════════════════════════
+        (async () => {
+            try {
+                const { data: { session } } = await window.db.auth.getSession();
+
+                if (!session) return; // লগিন করা নেই, page-এ থাকো
+
+                const user = session.user;
+
+                // Email verify হয়েছে কিনা check করো
+                if (!user.email_confirmed_at) {
+                    // Email verify হয়নি — register page-এ পাঠাও
+                    window.location.href = 'register.html';
+                    return;
+                }
+
+                // Subscription status check করো
+                const sub = await window.checkSubscription();
+
+                if (sub.status === 'pending_plan') {
+                    // Plan select করেনি — packages page-এ পাঠাও
+                    window.location.href = 'packages.html';
+                    return;
+                }
+
+                if (sub.status === 'pending_verification') {
+                    // এখনো verification pending — register page-এ পাঠাও
+                    window.location.href = 'register.html';
+                    return;
+                }
+
+                // সব ঠিক আছে — dashboard-এ যাও
+                window.location.href = 'dashboard.html';
+
+            } catch (e) {
+                console.error('Session check error:', e);
+            }
+        })();
+
+        // ════════════════════════════════════════════════════════
+        // Form toggle helper
+        // ════════════════════════════════════════════════════════
+        function toggleForms(type) {
+            document.getElementById('loginBox').style.display    = type === 'login'    ? 'block' : 'none';
+            document.getElementById('registerBox').style.display = type === 'register' ? 'block' : 'none';
+        }
+
+        // ════════════════════════════════════════════════════════
+        // LOGIN LOGIC
+        // IDX-002 FIX: profile query-এ error handling যোগ করা হয়েছে
+        // IDX-003 FIX: subscription_status check যোগ করা হয়েছে
+        // ════════════════════════════════════════════════════════
+        document.getElementById('loginForm').onsubmit = async (e) => {
+            e.preventDefault();
+
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.innerText = 'Authenticating...';
+
+            try {
+                // ── Step 1: Supabase Auth login
+                const { data: authData, error: authError } = await window.db.auth.signInWithPassword({
+                    email:    document.getElementById('login_email').value.trim(),
+                    password: document.getElementById('login_pass').value
+                });
+
+                if (authError) {
+                    showToast('❌ ' + authError.message, 'error');
+                    btn.disabled = false;
+                    btn.innerText = '🔐 Secure Login';
+                    return;
+                }
+
+                // ── Step 2: Email verified কিনা check করো
+                if (!authData.user.email_confirmed_at) {
+                    showToast('📧 Please verify your email first. Check your inbox.', 'warning');
+                    await window.db.auth.signOut();
+                    btn.disabled = false;
+                    btn.innerText = '🔐 Secure Login';
+                    return;
+                }
+
+                // ── Step 3: Profile fetch — IDX-002 Fix
+                const { data: profile, error: profileError } = await window.db
+                    .from('profiles')
+                    .select('status, company_id, name, role, is_owner')
+                    .eq('id', authData.user.id)
+                    .single();
+
+                if (profileError || !profile) {
+                    const msg = profileError ? profileError.message : 'Profile not found.';
+                    showToast('❌ Profile error: ' + msg + ' Contact admin.', 'error');
+                    await window.db.auth.signOut();
+                    btn.disabled = false;
+                    btn.innerText = '🔐 Secure Login';
+                    return;
+                }
+
+                // ── Step 4: Profile status check
+                if (profile.status === 'Pending Approval' || profile.status === 'Pending') {
+                    showToast('⏳ Your account is pending admin approval.', 'warning');
+                    await window.db.auth.signOut();
+                    btn.disabled = false;
+                    btn.innerText = '🔐 Secure Login';
+                    return;
+                }
+
+                if (profile.status === 'Suspended' || profile.status === 'Inactive') {
+                    showToast('🚫 Your account has been suspended. Contact admin.', 'error');
+                    await window.db.auth.signOut();
+                    btn.disabled = false;
+                    btn.innerText = '🔐 Secure Login';
+                    return;
+                }
+
+                // ── Step 5: Subscription status check — IDX-003 Fix
+                // শুধু owner-এর জন্য subscription check করো
+                // Employee-এর জন্য company owner-এর subscription status apply হবে
+                const sub = await window.checkSubscription();
+
+                if (sub.status === 'pending_verification') {
+                    showToast('📧 Please verify your email to activate your account.', 'warning');
+                    await window.db.auth.signOut();
+                    btn.disabled = false;
+                    btn.innerText = '🔐 Secure Login';
+                    return;
+                }
+
+                if (sub.status === 'pending_plan') {
+                    // Plan select করেনি — packages page-এ পাঠাও
+                    showToast('👑 Please select your subscription plan.', 'info');
+                    setTimeout(() => window.location.href = 'packages.html', 800);
+                    return;
+                }
+
+                if (sub.status === 'suspended') {
+                    showToast('🚫 This company account is suspended. Contact Neo AshOS support.', 'error');
+                    await window.db.auth.signOut();
+                    btn.disabled = false;
+                    btn.innerText = '🔐 Secure Login';
+                    return;
+                }
+
+                if (sub.status === 'expired') {
+                    // Expired হলেও login করতে দাও — কিন্তু dashboard-এ module lock থাকবে
+                    // showTrialBanner dashboard-এ দেখাবে
+                    showToast('⚠️ Your trial has expired. Some features are locked.', 'warning');
+                }
+
+                // ── Step 6: localStorage-এ data save করো
+                localStorage.setItem('company_id', profile.company_id);
+                localStorage.setItem('user_name',  profile.name);
+                localStorage.setItem('user_role',  profile.role);
+
+                // ── Step 7: Last login time update করো
+                await window.db
+                    .from('profiles')
+                    .update({ last_login_at: new Date().toISOString() })
+                    .eq('id', authData.user.id);
+
+                // ── Step 8: Dashboard-এ পাঠাও
+                showToast('✅ Welcome back, ' + profile.name + '!', 'success');
+                setTimeout(() => window.location.href = 'dashboard.html', 800);
+
+            } catch (err) {
+                console.error('Login error:', err);
+                showToast('❌ Unexpected error. Please try again.', 'error');
+                btn.disabled = false;
+                btn.innerText = '🔐 Secure Login';
+            }
+        };
+
+        // ════════════════════════════════════════════════════════
+        // LOAD COMPANIES FOR EMPLOYEE REQUEST FORM
+        // IDX-004 FIX: subscription_status দিয়ে filter করা হচ্ছে
+        // ════════════════════════════════════════════════════════
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // IDX-006 FIX: subscription_status column এখনো DB-তে নেই।
+                // Migration-এর পরে checkSubscription() দিয়ে আরো smart filter হবে।
+                // আপাতত: status = 'Active' এবং status = 'trial' দিয়ে filter।
+                const { data: companies, error } = await window.db
+                    .from('companies')
+                    .select('id, company_name')
+                    .in('status', ['Active', 'trial'])
+                    .order('company_name');
+
+                const sel = document.getElementById('reg_company');
+
+                if (error || !companies?.length) {
+                    sel.innerHTML = '<option value="">No active companies found</option>';
+                    return;
+                }
+
+                sel.innerHTML =
+                    '<option value="">-- Select Company --</option>' +
+                    companies.map(c =>
+                        `<option value="${c.id}">${c.company_name}</option>`
+                    ).join('');
+
+            } catch (e) {
+                console.error('Company load error:', e);
+                document.getElementById('reg_company').innerHTML =
+                    '<option value="">Error loading companies</option>';
+            }
+        });
+
+        // ════════════════════════════════════════════════════════
+        // LOAD DEPARTMENTS & ROLES
+        // ════════════════════════════════════════════════════════
+        async function loadCompanyData(companyId) {
+            if (!companyId) return;
+
+            try {
+                const [{ data: depts }, { data: roles }] = await Promise.all([
+                    window.db
+                        .from('company_departments')
+                        .select('name')
+                        .eq('company_id', companyId)
+                        .order('name'),
+                    window.db
+                        .from('company_roles')
+                        .select('name')
+                        .eq('company_id', companyId)
+                        .order('name')
+                ]);
+
+                document.getElementById('reg_dept').innerHTML =
+                    depts?.length
+                        ? '<option value="">-- Department --</option>' +
+                          depts.map(d => `<option value="${d.name}">${d.name}</option>`).join('')
+                        : '<option value="">No departments found</option>';
+
+                document.getElementById('reg_role').innerHTML =
+                    roles?.length
+                        ? '<option value="">-- Role --</option>' +
+                          roles.map(r => `<option value="${r.name}">${r.name}</option>`).join('')
+                        : '<option value="">No roles found</option>';
+
+            } catch (e) {
+                console.error('Dept/Role load error:', e);
+            }
+        }
+
+        // ════════════════════════════════════════════════════════
+        // EMPLOYEE ACCESS REQUEST SUBMIT
+        // IDX-005 FIX: Email verification message যোগ করা হয়েছে
+        // ════════════════════════════════════════════════════════
+        async function submitAccessRequest() {
+            const fullname    = document.getElementById('reg_fullname').value.trim();
+            const email       = document.getElementById('reg_email').value.trim();
+            const phone       = document.getElementById('reg_phone').value.trim();
+            const company_id  = document.getElementById('reg_company').value;
+            const dept        = document.getElementById('reg_dept').value;
+            const role        = document.getElementById('reg_role').value;
+            const pass        = document.getElementById('reg_pass').value;
+            const joiningDate = document.getElementById('reg_joining').value;
+            const baseSalary  = parseFloat(document.getElementById('reg_salary').value) || 0;
+            const statusEl    = document.getElementById('regStatus');
+            const btn         = document.getElementById('regBtn');
+
+            // Validation
+            if (!fullname || !email || !phone || !company_id || !dept || !role || pass.length < 6 || !joiningDate || !baseSalary) {
+                statusEl.style.color = '#fca5a5';
+                statusEl.innerText = '⚠️ সব field পূরণ করুন। Password minimum 6 characters। Joining Date ও Base Salary দরকার।';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Processing...';
+            statusEl.style.color = '#fcd34d';
+            statusEl.innerText = 'Creating account...';
+
+            try {
+                // ── Step 1: Supabase Auth signup
+                const { data: authData, error: authErr } = await window.db.auth.signUp({
+                    email,
+                    password: pass
+                });
+
+                if (authErr) throw new Error(authErr.message);
+                if (!authData.user) throw new Error('Signup failed. Please try again.');
+
+                // ── Step 2: Profile insert — status = Pending Approval
+                const { error: profileErr } = await window.db.from('profiles').upsert([{
+                    id:           authData.user.id,
+                    name:         fullname,
+                    full_name:    fullname,
+                    email:        email,
+                    phone:        phone,
+                    user_id_text: phone,
+                    company_id:   company_id,
+                    department:   dept,
+                    role:         role,
+                    status:       'Pending Approval',
+                    is_owner:     false,
+                    joining_date: joiningDate,
+                    salary:       String(baseSalary)
+                }]);
+
+                if (profileErr) throw new Error('Profile Error: ' + profileErr.message);
+
+                // ── Step 3: salary_structures-এ base salary save (payroll fetch করবে)
+                try {
+                    await window.db.from('salary_structures').upsert([{
+                        company_id:        company_id,
+                        profile_id:        authData.user.id,
+                        basic_salary:      baseSalary,
+                        house_rent:        0,
+                        medical_allowance: 0,
+                        conveyance:        0
+                    }]);
+                } catch(_) {}
+
+                // ── Step 4: Sign out
+
+                // IDX-005 Fix: email verification message যোগ করা হয়েছে
+                statusEl.style.color = '#11D9FF';
+                statusEl.innerText =
+                    '✅ Application sent! Please check your email to verify your account, ' +
+                    'then wait for admin approval before logging in.';
+                btn.innerText = '✅ Submitted';
+
+                setTimeout(() => toggleForms('login'), 4000);
+
+            } catch (err) {
+                console.error('Employee signup error:', err);
+                statusEl.style.color = '#fca5a5';
+                statusEl.innerText = '❌ ' + err.message;
+                btn.disabled = false;
+                btn.innerText = 'Submit Application';
+            }
+        }
+
+    </script>
+</body>
+</html>

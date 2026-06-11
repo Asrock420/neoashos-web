@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo AshOS - ERP Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+    <!-- Toast managed by supabase-config.js via window.showToast() -->
+    
+    <audio id="azaanAudio" src="https://www.islamcan.com/audio/adhan/azan1.mp3" preload="auto"></audio>
+    <audio id="successSound" src="https://assets.mixkit.co/active_storage/sfx/2015/2015-preview.mp3" preload="auto"></audio>
+    <div class="container" style="padding-top: 10px;">
+        
+        <div id="erpHeader" style="display:none; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <div>
+                <h2 class="header-title" style="margin:0;">👑 Neo AshOS</h2>
+                <p id="userInfoStr" style="margin:0; color:#10B981; font-weight:bold; font-size:12px;"></p>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button id="offBtn" class="btn btn-gold" onclick="goVisit()" style="display:none;">Go Visit</button>
+                <button id="themeBtn" class="btn btn-gray btn-sm" style="display:none;" onclick="toggleTheme()">🌱 Original Theme</button>
+                <button class="btn btn-red" onclick="handleLogout()">Logout System</button>
+            </div> 
+        </div> 
+        
+        <div id="navBar" class="nav-bar" style="display:none;"></div>
+
+        <div id="app">
+            <h2 style="text-align:center; padding: 50px; color:#072B67;">Loading ERP Modules...</h2>
+        </div>
+        
+    </div>
+
+    <div id="bookingModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:9999; backdrop-filter:blur(3px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:400px; max-width:90%;">
+            <h3 style="color:#10B981; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px;">➕ Add New Booking</h3>
+            <form id="newBookingForm">
+                <input type="hidden" id="bk_lead_id"> <label style="font-size:12px; color:gray; font-weight:bold;">Customer Name</label>
+                <input type="text" id="bk_client" placeholder="e.g., John Doe" required style="width:100%; margin-bottom:15px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+                
+                <label style="font-size:12px; color:gray; font-weight:bold;">Project Name</label>
+                <input type="text" id="bk_proj" placeholder="e.g., Cox Hotel" required style="width:100%; margin-bottom:15px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+                
+                <label style="font-size:12px; color:gray; font-weight:bold;">Total Amount (৳)</label>
+                <input type="number" id="bk_price" placeholder="e.g., 550000" required style="width:100%; margin-bottom:15px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+
+                <label style="font-size:12px; color:gray; font-weight:bold;">Booking Money / Paid (৳)</label>
+                <input type="number" id="bk_paid" placeholder="e.g., 50000" required style="width:100%; margin-bottom:20px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+                
+                <div style="display:flex; gap:10px;">
+                    <button type="button" onclick="document.getElementById('bookingModal').style.display='none'" class="btn btn-red" style="width:50%;">Cancel</button>
+                    <button type="button" onclick="submitBooking()" class="btn btn-primary" style="width:50%;">Save Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="installmentModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:9999; backdrop-filter:blur(3px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:400px; max-width:90%;">
+            <h3 style="color:#F59E0B; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px;">💰 Collect Payment</h3>
+            <form id="newInstallmentForm">
+                <label style="font-size:12px; color:gray; font-weight:bold;">Customer / Project Name</label>
+                <input type="text" id="i_customer" placeholder="e.g., Rahim (Cox Hotel)" required style="width:100%; margin-bottom:15px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+                
+                <label style="font-size:12px; color:gray; font-weight:bold;">Payment Amount (৳)</label>
+                <input type="number" id="i_amount" placeholder="e.g., 50000" required style="width:100%; margin-bottom:20px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+                
+                <div style="display:flex; gap:10px;">
+                    <button type="button" onclick="document.getElementById('installmentModal').style.display='none'" class="btn btn-red" style="width:50%;">Cancel</button>
+                    <button type="button" onclick="saveInstallment()" class="btn btn-gold" style="width:50%;">Save Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="expenseModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:9999; backdrop-filter:blur(3px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:400px; max-width:90%;">
+            <h3 style="color:#EF4444; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px;">💸 Add Office Expense</h3>
+            <form id="newExpenseForm">
+                <label style="font-size:12px; color:gray; font-weight:bold;">Expense Head</label>
+                <input type="text" id="e_head" placeholder="e.g., Office Rent, Electricity" required style="width:100%; margin-bottom:15px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+                
+                <label style="font-size:12px; color:gray; font-weight:bold;">Expense Amount (৳)</label>
+                <input type="number" id="e_amount" placeholder="e.g., 15000" required style="width:100%; margin-bottom:20px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+                
+                <div style="display:flex; gap:10px;">
+                    <button type="button" onclick="document.getElementById('expenseModal').style.display='none'" class="btn btn-gray" style="width:50%;">Cancel</button>
+                    <button type="button" onclick="saveExpense()" class="btn btn-red" style="width:50%;">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="leadModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.7); z-index:9999; backdrop-filter:blur(4px); overflow-y:auto; padding: 20px;">
+    <div class="card" style="max-width:800px; margin:50px auto; padding:30px; border-top: 5px solid #11D9FF;">
+        <h3 style="color:#072B67; margin-bottom:20px; border-bottom:2px solid #eee; padding-bottom:10px;">➕ Add New Lead</h3>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div style="grid-column: span 2; font-weight:bold; color:#072B67; margin-top:10px;">👤 Client Information</div>
+            <input type="text" id="l_name" placeholder="Client Name *" required style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+            <input type="text" id="l_mobile" placeholder="Mobile Number *" required style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+            <input type="text" id="l_whatsapp" placeholder="WhatsApp Number" style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+            <input type="email" id="l_email" placeholder="Email Address" style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+            <select id="l_gender" style="padding:10px; border:1px solid #ddd; border-radius:6px;"><option value="">Gender</option><option value="Male">Male</option><option value="Female">Female</option></select>
+            <input type="text" id="l_city" placeholder="City / Location" style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+
+            <div style="grid-column: span 2; font-weight:bold; color:#072B67; margin-top:10px;">🏠 Property Interest</div>
+            <input type="text" id="l_project" placeholder="Project Interest *" required style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+            <select id="l_prop_type" style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+                <option value="">Property Type</option>
+                <option value="Apartment">Apartment</option><option value="Commercial">Commercial</option>
+                <option value="Plot">Plot</option><option value="Office">Office</option>
+            </select>
+            <input type="text" id="l_budget" placeholder="Budget Range" style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+            <input type="text" id="l_area" placeholder="Preferred Area" style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+
+            <div style="grid-column: span 2; font-weight:bold; color:#072B67; margin-top:10px;">📋 Lead Details</div>
+            <select id="l_source" style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+                <option value="Facebook Ads">Facebook Ads</option><option value="Google Ads">Google Ads</option>
+                <option value="Website">Website</option><option value="Referral">Referral</option>
+            </select>
+            <select id="l_status" style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+                <option value="New">New Lead</option><option value="Follow-up">Follow-up</option>
+                <option value="Interested">Interested</option><option value="Won">Won</option>
+            </select>
+        </div>
+
+        <div style="margin-top:25px; display:flex; gap:10px;">
+            <button onclick="document.getElementById('leadModal').style.display='none'" class="btn btn-gray" style="flex:1;">Cancel</button>
+            <button onclick="submitNewLead()" class="btn btn-primary" style="flex:1; background:#072B67; color:white;">Submit Lead</button>
+        </div>
+    </div>
+</div>
+
+    <div id="addEmployeeModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:9999; backdrop-filter:blur(3px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:30px; box-shadow:0 15px 40px rgba(0,0,0,0.3); border-radius:12px; width:550px; max-width:95%;">
+            <h3 style="color:#072B67; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px; font-size:20px;">👤 Add New Employee</h3>
+            <form id="newEmployeeForm">
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <input type="text" id="emp_fname" class="login-input" placeholder="First Name" required style="flex:1;">
+                    <input type="text" id="emp_lname" class="login-input" placeholder="Last Name" required style="flex:1;">
+                </div>
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <input type="email" id="emp_email" class="login-input" placeholder="Email" required style="flex:1;">
+                    <input type="text" id="emp_phone" class="login-input" placeholder="Phone" required style="flex:1;">
+                </div>
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <select id="emp_dept" class="login-select" required style="flex:1;">
+                        <option value="">-- Dept --</option>
+                        <option value="Sales Department">Sales</option>
+                        <option value="Executive Management">Management</option>
+                        <option value="CR & Accounts">Accounts</option>
+                        <option value="Admin & HR Logistic">HR & Admin</option>
+                    </select>
+                    <select id="emp_role" class="login-select" required style="flex:1;">
+                        <option value="">-- Role --</option>
+                        <option value="CEO">CEO</option>
+                        <option value="Managing Director">MD</option>
+                        <option value="Team Leader">TL</option>
+                        <option value="HR Officer">HR</option>
+                        <option value="Sales Agent">Agent</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:10px; margin-bottom:15px;">
+                    <input type="date" id="emp_join" class="login-input" style="flex:1;">
+                    <input type="number" id="emp_salary" class="login-input" placeholder="Salary" style="flex:1;">
+                </div>
+                <input type="password" id="emp_pass" class="login-input" placeholder="Temp Password" required style="width:100%; margin-bottom:20px;">
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="btn btn-gray" onclick="document.getElementById('addEmployeeModal').style.display='none'" style="width:50%;">Cancel</button>
+                    <button type="submit" id="saveEmployeeBtn" class="btn btn-primary" style="width:50%;">Onboard</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="editProjectModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:10000; backdrop-filter:blur(3px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:400px; max-width:90%;">
+            <h3 style="color:#0D4DA8; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px;">✏️ Edit Project Name</h3>
+            <input type="hidden" id="edit_p_id">
+            <label style="font-size:12px; color:gray; font-weight:bold;">Project Name</label>
+            <input type="text" id="edit_p_name" class="login-input" required style="width:100%; margin-bottom:20px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+            <div style="display:flex; gap:10px;">
+                <button type="button" onclick="document.getElementById('editProjectModal').style.display='none'" class="btn btn-gray" style="width:50%;">Cancel</button>
+                <button type="button" onclick="updateProjectNow()" class="btn btn-accent" style="width:50%;">Update Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+<!-- 🏢 ADD NEW PROJECT MODAL (Responsive & Scrollable) -->
+<!-- ========================================== -->
+<div id="projectModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.7); z-index:9999; backdrop-filter:blur(4px); padding: 20px;">
+    <div class="card" style="max-width:850px; width: 100%; margin: 2vh auto; padding:25px; border-top: 5px solid #11D9FF; border-radius: 12px; background: white; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; max-height: 90vh;">
+        
+        <!-- Header -->
+        <h3 style="color:#072B67; margin-top:0; margin-bottom:15px; border-bottom:2px solid #e2e8f0; padding-bottom:10px; font-size:20px; font-weight:800; flex-shrink: 0;">
+            ➕ Add New Project
+        </h3>
+        
+        <!-- 🌟 Scrollable Form Body -->
+        <div style="overflow-y: auto; padding-right: 10px; flex-grow: 1;">
+            <!-- রেসপন্সিভ গ্রিড -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px;">
+                
+                <!-- 🏗️ Project Information -->
+                <div style="grid-column: 1 / -1; font-weight:800; color:#072B67; margin-top:10px; font-size: 14px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 5px;">🏗️ Project Information</div>
+                <input type="text" id="p_name" placeholder="Project Name *" required style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                <input type="text" id="p_code" placeholder="Project Code *" required style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                <select id="p_category" required style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                    <option value="">Select Category *</option>
+                    <option value="Apartment">Apartment</option><option value="Commercial">Commercial</option><option value="Plot">Plot</option><option value="Office">Office</option><option value="Shop">Shop</option><option value="Hotel Share">Hotel Share</option>
+                </select>
+                <select id="p_status" required style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                    <option value="">Project Status *</option>
+                    <option value="Upcoming">Upcoming</option><option value="Ongoing">Ongoing</option><option value="Ready">Ready / Completed</option><option value="Handed Over">Handed Over</option>
+                </select>
+
+                <!-- 📍 Location -->
+                <div style="grid-column: 1 / -1; font-weight:800; color:#072B67; margin-top:10px; font-size: 14px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 5px;">📍 Location</div>
+                <input type="text" id="p_division" placeholder="Division" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                <input type="text" id="p_district" placeholder="District" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                <input type="text" id="p_area" placeholder="Area" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                <input type="url" id="p_map" placeholder="Google Map Link" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                <input type="text" id="p_address" placeholder="Full Address" style="grid-column: 1 / -1; padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+
+                <!-- 💰 Financial Information -->
+                <div style="grid-column: 1 / -1; font-weight:800; color:#072B67; margin-top:10px; font-size: 14px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 5px;">💰 Financial Information</div>
+                <input type="number" id="p_total_value" placeholder="Total Project Value" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                <input type="number" id="p_share_price" placeholder="Share Price / Unit Price" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                <input type="number" id="p_min_invest" placeholder="Minimum Investment" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+                <input type="number" id="p_booking_money" placeholder="Booking Money" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;">
+
+                <!-- ⏳ Timeline -->
+                <div style="grid-column: 1 / -1; font-weight:800; color:#072B67; margin-top:10px; font-size: 14px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 5px;">⏳ Timeline</div>
+                <div><label style="font-size:11px; color:gray; font-weight:bold;">Launch Date</label><input type="date" id="p_launch" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;"></div>
+                <div><label style="font-size:11px; color:gray; font-weight:bold;">Completion Date</label><input type="date" id="p_complete" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;"></div>
+                <div><label style="font-size:11px; color:gray; font-weight:bold;">Handover Date</label><input type="date" id="p_handover" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;"></div>
+                
+                <!-- 🖼️ Media -->
+                <div style="grid-column: 1 / -1; font-weight:800; color:#072B67; margin-top:10px; font-size: 14px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 5px;">🖼️ Media</div>
+                <div><label style="font-size:11px; color:gray; font-weight:bold;">Project Logo</label><input type="file" id="p_logo" accept="image/*" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%; background: #f8fafc;"></div>
+                <div><label style="font-size:11px; color:gray; font-weight:bold;">Featured Image</label><input type="file" id="p_image" accept="image/*" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%; background: #f8fafc;"></div>
+                <div><label style="font-size:11px; color:gray; font-weight:bold;">Brochure PDF</label><input type="file" id="p_brochure" accept=".pdf" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%; background: #f8fafc;"></div>
+                <div><label style="font-size:11px; color:gray; font-weight:bold;">Video URL</label><input type="url" id="p_video" placeholder="YouTube / Vimeo Video URL" style="padding:10px; border:1px solid #ddd; border-radius:6px; width: 100%;"></div>
+            </div>
+        </div>
+
+        <!-- Footer Buttons -->
+        <div style="margin-top:20px; display:flex; gap:10px; flex-shrink: 0; border-top: 1px solid #eee; padding-top: 15px;">
+            <button onclick="document.getElementById('projectModal').style.display='none'" class="btn btn-gray" style="flex:1; padding:12px; background:#e2e8f0; border:none; border-radius:6px; font-weight:bold; cursor:pointer; color:#475569;">Cancel</button>
+            <button onclick="submitNewProject()" class="btn btn-primary" style="flex:2; background:#072B67; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">💾 Save Project Info</button>
+        </div>
+    </div>
+</div>
+
+    <div id="callHistoryModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:10000; backdrop-filter:blur(3px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:500px; max-width:90%;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border-soft); padding-bottom:10px; margin-bottom:15px;">
+                <h3 style="color:#072B67; margin:0;">📞 Call History</h3>
+                <span id="history_erp_id" style="background:#e7f1ff; color:#0D4DA8; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:bold; border: 1px solid #0D4DA8;"></span>
+            </div>
+            <p style="margin-top:0; font-weight:bold; color:#555;">Client: <span id="history_lead_name" style="color:#0D4DA8;"></span></p>
+            <input type="hidden" id="history_lead_id">
+            <div id="history_box" style="height:220px; overflow-y:auto; background:#f8f9fa; border:1px solid #ddd; border-radius:6px; padding:15px; margin-bottom:15px; font-size:13px; line-height:1.6;"></div>
+            <label style="font-size:12px; color:gray; font-weight:bold;">Add New Update / Follow-up Note</label>
+            <textarea id="new_call_note" rows="3" placeholder="e.g., Client wants to visit the project next Friday..." style="width:100%; margin-bottom:20px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box; font-family:inherit; resize:none;"></textarea>
+            <div style="display:flex; gap:10px;">
+                <button type="button" onclick="document.getElementById('callHistoryModal').style.display='none'" class="btn btn-gray" style="width:50%;">Close</button>
+                <button type="button" onclick="saveCallNote()" class="btn btn-accent" style="width:50%;">Save Note</button>
+            </div>
+        </div>
+    </div>
+
+
+
+<div id="followupModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.7); z-index:9999; backdrop-filter:blur(4px); padding: 20px;">
+    <div class="card" style="max-width:500px; width:100%; margin: 5vh auto; padding:25px; border-top: 5px solid #0284c7; border-radius: 12px; background: white; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+        <h3 style="color:#072B67; margin-top:0; border-bottom:2px solid #e2e8f0; padding-bottom:10px;">📞 Add Follow-up</h3>
+        <div style="margin-top: 15px;">
+            <label style="font-size:12px; color:gray; font-weight:bold;">Select Lead</label>
+            <select id="f_lead_select" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; margin-bottom:15px;"></select>
+            
+            <label style="font-size:12px; color:gray; font-weight:bold;">Next Follow-up Date</label>
+            <input type="date" id="f_date" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; margin-bottom:15px;">
+            
+            <label style="font-size:12px; color:gray; font-weight:bold;">Discussion Notes</label>
+            <textarea id="f_notes" rows="3" placeholder="What was discussed?..." style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; margin-bottom:15px;"></textarea>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+            <button onclick="document.getElementById('followupModal').style.display='none'" class="btn btn-gray" style="flex:1; padding:10px; background:#e2e8f0; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Cancel</button>
+            <button onclick="saveFollowupData()" style="flex:2; background:#0284c7; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">💾 Save Follow-up</button>
+        </div>
+    </div>
+</div>
+
+<div id="visitModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.7); z-index:9999; backdrop-filter:blur(4px); padding: 20px;">
+    <div class="card" style="max-width:500px; width:100%; margin: 5vh auto; padding:25px; border-top: 5px solid #f59e0b; border-radius: 12px; background: white; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+        <h3 style="color:#072B67; margin-top:0; border-bottom:2px solid #e2e8f0; padding-bottom:10px;">📅 Schedule Project Visit</h3>
+        <div style="margin-top: 15px;">
+            <label style="font-size:12px; color:gray; font-weight:bold;">Select Lead</label>
+            <select id="v_lead_select" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; margin-bottom:15px;"></select>
+            
+            <label style="font-size:12px; color:gray; font-weight:bold;">Visit Date & Time</label>
+            <input type="datetime-local" id="v_date_time" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; margin-bottom:15px;">
+            
+            <label style="font-size:12px; color:gray; font-weight:bold;">Project & Location Notes</label>
+            <textarea id="v_notes" rows="2" placeholder="Which project will they visit?..." style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; margin-bottom:15px;"></textarea>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+            <button onclick="document.getElementById('visitModal').style.display='none'" class="btn btn-gray" style="flex:1; padding:10px; background:#e2e8f0; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Cancel</button>
+            <button onclick="saveVisitData()" style="flex:2; background:#f59e0b; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">📅 Confirm Schedule</button>
+        </div>
+    </div>
+</div>
+
+
+
+    <div id="recruitmentModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:9999; backdrop-filter:blur(3px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:400px; max-width:90%;">
+            <h3 style="color:#10B981; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px;">📅 Schedule Interview</h3>
+            <form id="recruitmentForm">
+                <input type="text" id="rec_name" class="login-input" placeholder="Candidate Name" required style="width:100%; margin-bottom:10px;">
+                <input type="text" id="rec_phone" class="login-input" placeholder="Phone" required style="width:100%; margin-bottom:10px;">
+                <select id="rec_position" class="login-select" required style="width:100%; margin-bottom:10px;">
+                    <option value="">-- Position --</option>
+                    <option value="Sales Executive">Sales Executive</option>
+                    <option value="Marketing Manager">Marketing Manager</option>
+                    <option value="Front Desk">Front Desk</option>
+                </select>
+                <input type="date" id="rec_date" class="login-input" required style="width:100%; margin-bottom:20px;">
+                <div style="display:flex; gap:10px;">
+                    <button type="button" onclick="document.getElementById('recruitmentModal').style.display='none'" class="btn btn-red" style="width:50%;">Cancel</button>
+                    <button type="button" onclick="saveRecruitment()" class="btn btn-primary" style="width:50%;">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="shiftModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:9999; backdrop-filter:blur(3px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:400px; max-width:90%;">
+            <h3 style="color:#F59E0B; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px;">🛒 Assign Field Duty</h3>
+            <form id="shiftForm">
+                <input type="text" id="shift_agent" class="login-input" placeholder="Agent Name" required style="width:100%; margin-bottom:10px;">
+                <input type="text" id="shift_project" class="login-input" placeholder="Project Location" required style="width:100%; margin-bottom:10px;">
+                <div style="display:flex; gap:10px; margin-bottom:20px;">
+                    <input type="date" id="shift_date" class="login-input" style="flex:1;">
+                    <select id="shift_time" class="login-select" style="flex:1;">
+                        <option value="Morning">Morning</option>
+                        <option value="Evening">Evening</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button type="button" onclick="document.getElementById('shiftModal').style.display='none'" class="btn btn-gray" style="width:50%;">Cancel</button>
+                    <button type="button" onclick="saveShift()" class="btn btn-gold" style="width:50%;">Assign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="attendanceModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:9999; backdrop-filter:blur(3px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:400px; max-width:90%;">
+            <h3 style="color:#0D4DA8; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px;">⏰ Mark Attendance</h3>
+            <form id="attendanceForm">
+                <input type="text" id="att_name" class="login-input" placeholder="Employee Name" required style="width:100%; margin-bottom:10px;">
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <input type="date" id="att_date" class="login-input" style="flex:1;">
+                    <select id="att_status" class="login-select" style="flex:1;">
+                        <option value="Present">Present</option>
+                        <option value="Absent">Absent</option>
+                    </select>
+                </div>
+                <input type="text" id="att_notes" class="login-input" placeholder="Notes" style="width:100%; margin-bottom:20px;">
+                <div style="display:flex; gap:10px;">
+                    <button type="button" onclick="document.getElementById('attendanceModal').style.display='none'" class="btn btn-red" style="width:50%;">Cancel</button>
+                    <button type="button" onclick="saveAttendance()" class="btn btn-accent" style="width:50%;">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <style>
+        .focus-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(4, 30, 66, 0.4); backdrop-filter: blur(2px);
+            z-index: 9998; opacity: 0; visibility: hidden; transition: all 0.3s ease;
+        }
+        .focus-overlay.active { opacity: 1; visibility: visible; }
+
+        .focus-drawer {
+            position: fixed; top: 0; right: -550px; width: 500px; max-width: 90vw; height: 100vh;
+            background: #f8fafc; z-index: 9999; box-shadow: -5px 0 25px rgba(0,0,0,0.1);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; flex-direction: column; overflow: hidden; font-family: 'Inter', sans-serif;
+        }
+        .focus-drawer.active { right: 0; }
+    </style>
+<style>
+        #commandPaletteOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(4, 30, 66, 0.6); backdrop-filter: blur(5px);
+            z-index: 99999; opacity: 0; visibility: hidden; transition: 0.2s ease;
+            display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh;
+        }
+        #commandPaletteOverlay.active { opacity: 1; visibility: visible; }
+        
+        #commandPalette {
+            width: 650px; max-width: 95%; background: white; border-radius: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); overflow: hidden;
+            transform: scale(0.95); transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #commandPaletteOverlay.active #commandPalette { transform: scale(1); }
+        
+        .cmd-input {
+            width: 100%; border: none; padding: 22px 20px; font-size: 18px; color: #1e293b;
+            outline: none; background: transparent; font-family: 'Inter', sans-serif;
+        }
+        .cmd-results { max-height: 400px; overflow-y: auto; border-top: 1px solid #e2e8f0; }
+        .cmd-item {
+            padding: 15px 20px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center; transition: 0.1s;
+        }
+        .cmd-item:hover { background: #f8fafc; border-left: 4px solid #3b82f6; padding-left: 16px; }
+    </style>
+
+    <div id="commandPaletteOverlay" onclick="closeCommandPalette(event)">
+        <div id="commandPalette" onclick="event.stopPropagation()">
+            <div style="display:flex; align-items:center; padding: 0 20px;">
+                <span style="font-size:22px; color:#64748b;">🔍</span>
+                <input type="text" id="cmdSearchInput" class="cmd-input" placeholder="Search leads by name, phone or project... (Press Esc to close)" onkeyup="handleCommandSearch()">
+                <span style="font-size:11px; background:#f1f5f9; padding:4px 8px; border-radius:6px; color:#64748b; font-weight:800; border:1px solid #e2e8f0;">ESC</span>
+            </div>
+            <div id="cmdResults" class="cmd-results">
+                <div style="padding:25px; text-align:center; color:#94a3b8; font-size:14px; font-weight:500;">Start typing to search across your pipeline...</div>
+            </div>
+        </div>
+    </div>
+    <div id="focusOverlay" class="focus-overlay" onclick="closeFocusDrawer()"></div>
+    <div id="focusDrawer" class="focus-drawer">
+        
+        <div style="background:white; padding:20px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div id="ml_avatar" style="width:45px; height:45px; border-radius:50%; background:#072B67; color:white; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:20px; box-shadow: 0 4px 6px rgba(7,43,103,0.2);">A</div>
+                <div>
+                    <h3 id="ml_name" style="margin:0; font-size:18px; color:#1e293b; font-weight:800; letter-spacing:-0.5px;">Client Name</h3>
+                    <span id="ml_erp_id" style="font-size:11px; color:#3b82f6; background:#eff6ff; padding:2px 6px; border-radius:4px; border:1px solid #bfdbfe; font-weight:700;">DIV-000</span>
+                </div>
+            </div>
+            <button onclick="closeFocusDrawer()" style="background:#f1f5f9; border:none; width:35px; height:35px; border-radius:50%; font-size:20px; cursor:pointer; color:#64748b; transition:0.2s;" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">✖</button>
+        </div>
+
+        <div style="flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:15px;">
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div style="background:white; padding:12px; border-radius:10px; border:1px solid #e2e8f0;">
+                    <span style="color:#64748b; font-size:11px; text-transform:uppercase; font-weight:700;">📞 Contact Info</span><br>
+                    <strong id="ml_phone" style="color:#1e293b; font-size:14px; display:inline-block; margin-top:4px;">01700...</strong>
+                    <div style="margin-top:8px; display:flex; gap:5px;">
+                        <button onclick="triggerCall()" style="background:#eff6ff; color:#3b82f6; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:11px; font-weight:bold;">Call</button>
+                        <button onclick="triggerWhatsApp()" style="background:#ecfdf5; color:#10b981; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:11px; font-weight:bold;">WhatsApp</button>
+                    </div>
+                </div>
+                <div style="background:white; padding:12px; border-radius:10px; border:1px solid #e2e8f0; display:flex; flex-direction:column; gap:8px;">
+                    <div>
+                        <span style="color:#64748b; font-size:11px; text-transform:uppercase; font-weight:700;">🏢 Project</span><br>
+                        <strong id="ml_project" style="color:#072B67; font-size:13px;">N/A</strong>
+                    </div>
+                    <div>
+                        <span style="color:#64748b; font-size:11px; text-transform:uppercase; font-weight:700;">📌 Status</span><br>
+                        <strong id="ml_status" style="color:#eab308; font-size:13px;">N/A</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background:linear-gradient(135deg, #f8fafc, #eff6ff); padding:15px; border-radius:10px; border:1px solid #bfdbfe; margin-top:12px; display:flex; align-items:center; justify-content:space-between; box-shadow: inset 0 2px 4px rgba(255,255,255,0.5);">
+                <div>
+                    <span style="color:#2563eb; font-size:11px; text-transform:uppercase; font-weight:900; letter-spacing:0.5px;">🧠 AI Closing Probability</span><br>
+                    <span style="font-size:11px; color:#64748b; font-weight:600;">Based on engagement & stage</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div style="width:140px; background:#e2e8f0; height:8px; border-radius:10px; overflow:hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);">
+                        <div id="ml_prob_bar" style="width:0%; background:#3b82f6; height:100%; transition:width 1s cubic-bezier(0.4, 0, 0.2, 1);"></div>
+                    </div>
+                    <strong id="ml_prob_text" style="color:#1e293b; font-size:18px; font-weight:900; min-width: 45px; text-align: right;">0%</strong>
+                </div>
+            </div>
+
+            <div style="background:linear-gradient(135deg, #fdf4ff, #f3e8ff); padding:15px; border-radius:10px; border:1px solid #d8b4fe; margin-top:12px; box-shadow: 0 4px 10px rgba(168,85,247,0.1);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <span style="color:#9333ea; font-size:12px; font-weight:900; text-transform:uppercase; display:flex; align-items:center; gap:5px;">🤖 AI Sales Assistant <span id="ml_ai_region" style="font-size:9px; background:#a855f7; color:white; padding:3px 6px; border-radius:4px; letter-spacing:1px;">🌍 GLOBAL</span></span>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr; gap:8px;">
+                    <div style="background:white; padding:10px 12px; border-radius:6px; border:1px solid #e9d5ff;">
+                        <span style="font-size:11px; color:#6b7280; font-weight:800; text-transform:uppercase;">⏱️ Perfect Time to Call</span><br>
+                        <strong id="ml_ai_time" style="color:#7e22ce; font-size:13px; font-weight:900;">Analyzing timing...</strong>
+                    </div>
+                    <div style="background:white; padding:10px 12px; border-radius:6px; border:1px solid #e9d5ff;">
+                        <span style="font-size:11px; color:#6b7280; font-weight:800; text-transform:uppercase;">🧠 Next Best Action (Psychology)</span><br>
+                        <span id="ml_ai_action" style="color:#374151; font-size:13px; font-weight:600; display:block; margin-top:4px; line-height:1.4;">Analyzing behavior...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top:10px;">
+                <h4 style="margin:0 0 12px 0; color:#475569; font-size:12px; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Interaction Timeline</h4>
+                <div id="ml_timeline" style="display:flex; flex-direction:column; gap:10px;">
+                    </div>
+            </div>
+        </div>
+
+        <div style="background:white; padding:20px; border-top:1px solid #e2e8f0; box-shadow: 0 -5px 15px rgba(0,0,0,0.02);">
+            <input type="hidden" id="ml_lead_id">
+            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                <select id="ml_action_type" style="padding:10px; border:1px solid #cbd5e1; border-radius:6px; flex:1; font-weight:600; font-size:13px; outline:none;">
+                    <option value="📞 Called">📞 Phone Call</option>
+                    <option value="💬 WhatsApped">💬 WhatsApped</option>
+                    <option value="📅 Met">📅 Meeting Done</option>
+                    <option value="📝 Note">📝 Quick Note</option>
+                </select>
+                <input type="date" id="ml_next_date" style="padding:10px; border:1px solid #cbd5e1; border-radius:6px; flex:1; font-size:13px; outline:none;">
+            </div>
+            <select id="ml_update_status" style="padding:10px; border:1px solid #bfdbfe; background:#eff6ff; color:#2563eb; border-radius:6px; width:100%; margin-bottom:10px; font-weight:700; font-size:13px; outline:none;">
+                <option value="">Keep Current Stage</option>
+                <option value="New">Move to: New</option>
+                <option value="Contacted">Move to: Contacted</option>
+                <option value="Follow-up">Move to: Follow-up</option>
+                <option value="Interested">Move to: Interested</option>
+                <option value="Site Visit">Move to: Site Visit</option>
+                <option value="Booking Done">Move to: Booking / Sold</option>
+                <option value="Closed">Move to: Closed / Junk</option>
+            </select>
+            <textarea id="ml_new_note" rows="2" placeholder="Write detailed interaction note..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; resize:none; font-family:inherit; box-sizing:border-box; margin-bottom:12px; font-size:13px; outline:none;"></textarea>
+            <button id="ml_save_btn" onclick="saveMasterNote()" style="background:#072B67; color:white; border:none; padding:12px; border-radius:8px; width:100%; font-weight:800; cursor:pointer; font-size:14px; transition:0.3s; box-shadow:0 4px 6px rgba(7,43,103,0.2);">💾 Save Interaction & Update</button>
+        </div>
+    </div>
+
+    <div id="vipLinkModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4, 30, 66, 0.6); z-index:10005; backdrop-filter:blur(4px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:30px; box-shadow:0 15px 40px rgba(0,0,0,0.3); border-radius:12px; width:500px; max-width:95%;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #f1f5f9; padding-bottom:15px; margin-bottom:20px;">
+                <h3 style="color:#3b82f6; margin:0; font-size:18px; display:flex; align-items:center; gap:8px;">🔗 VIP Trackable Link Generator</h3>
+                <button onclick="document.getElementById('vipLinkModal').style.display='none'" style="background:none; border:none; font-size:20px; cursor:pointer; color:#64748b;">✖</button>
+            </div>
+            
+            <div style="display:flex; flex-direction:column; gap:15px;">
+                <div>
+                    <label style="font-size:12px; color:#475569; font-weight:700; text-transform:uppercase;">Select Prospect / Lead</label>
+                    <input type="text" id="vip_lead_name" placeholder="e.g. Kazi Md Abdullah" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; margin-top:5px; font-family:inherit; outline:none;">
+                </div>
+                <div>
+                    <label style="font-size:12px; color:#475569; font-weight:700; text-transform:uppercase;">Project Interest</label>
+                    <select id="vip_project" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; margin-top:5px; font-family:inherit; outline:none;">
+                        <option value="Cox Holiday Inn">Cox Holiday Inn</option>
+                        <option value="Neo City">Neo City</option>
+                        <option value="Cox Hotel">Cox Hotel</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px; color:#475569; font-weight:700; text-transform:uppercase;">Target URL (G-Drive / Brochure PDF)</label>
+                    <input type="url" id="vip_target_url" placeholder="https://drive.google.com/file/d/..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; margin-top:5px; font-family:inherit; outline:none;">
+                </div>
+                
+                <button onclick="createTrackableLink()" style="background:#3b82f6; color:white; border:none; padding:12px; border-radius:6px; font-weight:800; cursor:pointer; font-size:14px; margin-top:5px; transition:0.2s;" onmouseover="this.style.background='#2563eb'" onmouseout="this.style.background='#3b82f6'">✨ Generate Magic Link</button>
+                
+                <div id="vip_result_area" style="display:none; background:#f8fafc; border:1px dashed #cbd5e1; padding:15px; border-radius:8px; margin-top:10px;">
+                    <label style="font-size:11px; color:#10b981; font-weight:800; text-transform:uppercase;">✅ Link Generated Successfully!</label>
+                    <div style="display:flex; gap:10px; margin-top:5px;">
+                        <input type="text" id="vip_final_link" readonly style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; background:white; color:#334155;">
+                        <button onclick="copyVipLink()" style="background:#10b981; color:white; border:none; padding:8px 15px; border-radius:4px; font-weight:bold; cursor:pointer; font-size:12px;">Copy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="recycleModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4, 30, 66, 0.7); z-index:10005; backdrop-filter:blur(5px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:30px; box-shadow:0 25px 50px rgba(0,0,0,0.5); border-radius:12px; width:750px; max-width:95%;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #f1f5f9; padding-bottom:15px; margin-bottom:15px;">
+                <h3 style="color:#eab308; margin:0; font-size:20px; display:flex; align-items:center; gap:8px;">
+                    ♻️ The Lead Recycling Machine
+                </h3>
+                <button onclick="document.getElementById('recycleModal').style.display='none'" style="background:none; border:none; font-size:20px; cursor:pointer; color:#64748b;">✖</button>
+            </div>
+            <p style="font-size:13px; color:#475569; margin-top:0; margin-bottom:20px; font-weight:600;">Revive dead/closed leads with irresistible AI-generated WhatsApp offers! 💸</p>
+            
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; max-height: 400px; overflow-y: auto;">
+                <table style="width:100%; border-collapse:collapse; text-align:left;">
+                    <thead style="background:#fefce8; color:#ca8a04; font-size:11px; text-transform:uppercase;">
+                        <tr>
+                            <th style="padding:12px 15px; border-bottom:1px solid #fef08a;">Lost/Dead Lead</th>
+                            <th style="padding:12px 15px; border-bottom:1px solid #fef08a;">Project</th>
+                            <th style="padding:12px 15px; border-bottom:1px solid #fef08a; text-align:center;">Revival Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recycle_table_body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="liveRadarModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4, 30, 66, 0.6); z-index:10005; backdrop-filter:blur(4px);">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:30px; box-shadow:0 15px 40px rgba(0,0,0,0.3); border-radius:12px; width:700px; max-width:95%;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #f1f5f9; padding-bottom:15px; margin-bottom:20px;">
+                <h3 style="color:#EF4444; margin:0; font-size:18px; display:flex; align-items:center; gap:8px;">
+                    🔥 Live Intent Radar <span style="display: inline-block; width: 10px; height: 10px; background: #EF4444; border-radius: 50%; box-shadow: 0 0 8px #EF4444; animation: blink 1s infinite;"></span>
+                </h3>
+                <button onclick="document.getElementById('liveRadarModal').style.display='none'" style="background:none; border:none; font-size:20px; cursor:pointer; color:#64748b;">✖</button>
+            </div>
+            
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;">
+                <table style="width:100%; border-collapse:collapse; text-align:left;">
+                    <thead style="background:#f1f5f9; color:#475569; font-size:11px; text-transform:uppercase;">
+                        <tr>
+                            <th style="padding:12px 15px; border-bottom:1px solid #e2e8f0;">Prospect Name</th>
+                            <th style="padding:12px 15px; border-bottom:1px solid #e2e8f0;">Project</th>
+                            <th style="padding:12px 15px; border-bottom:1px solid #e2e8f0;">Status</th>
+                            <th style="padding:12px 15px; border-bottom:1px solid #e2e8f0;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:12px 15px; font-weight:bold; color:#1e293b; font-size:13px;">Maria Zaman Mim</td>
+                            <td style="padding:12px 15px; color:#64748b; font-size:13px;">Cox Holiday Inn</td>
+                            <td style="padding:12px 15px;"><span style="background:#ecfdf5; color:#10b981; padding:4px 8px; border-radius:4px; font-size:10px; font-weight:bold;">👀 Viewing Right Now</span></td>
+                            <td style="padding:12px 15px;"><button style="background:#eff6ff; color:#3b82f6; border:1px solid #bfdbfe; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:11px; font-weight:bold;">Call Now</button></td>
+                        </tr>
+                        <tr>
+                            <td style="padding:12px 15px; font-weight:bold; color:#1e293b; font-size:13px;">Hasan Mahmud</td>
+                            <td style="padding:12px 15px; color:#64748b; font-size:13px;">Neo City</td>
+                            <td style="padding:12px 15px;"><span style="background:#fef2f2; color:#ef4444; padding:4px 8px; border-radius:4px; font-size:10px; font-weight:bold;">🔥 Hot (Viewed 3 mins ago)</span></td>
+                            <td style="padding:12px 15px;"><button style="background:#eff6ff; color:#3b82f6; border:1px solid #bfdbfe; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:11px; font-weight:bold;">Call Now</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p style="text-align:center; color:#94a3b8; font-size:11px; margin-top:15px; font-style:italic;">* AI Tracking Engine will automatically populate this list based on VIP link clicks in Phase 3.</p>
+        </div>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        // Start System Initialization
+        window.onload = () => { initERP(); };
+    </script>
+
+<div id="reassignModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:9999; backdrop-filter:blur(3px);">
+    <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:400px; max-width:90%;">
+        <h3 style="color:#0D4DA8; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px;">🔄 Reassign Lead</h3>
+        <form id="reassignForm">
+            <label style="font-size:12px; color:gray; font-weight:bold;">Select Lead</label>
+            <select id="r_lead_select" required style="width:100%; margin-bottom:15px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px;"></select>
+
+            <label style="font-size:12px; color:gray; font-weight:bold;">Assign To (Sales Executive)</label>
+            <select id="r_agent_select" required style="width:100%; margin-bottom:20px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px;"></select>
+
+            <div style="display:flex; gap:10px;">
+                <button type="button" onclick="document.getElementById('reassignModal').style.display='none'" class="btn btn-red" style="width:50%;">Cancel</button>
+                <button type="button" onclick="saveReassignLead()" class="btn btn-accent" style="width:50%;">Reassign Now</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="scheduleVisitModal" class="erp-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,30,66,0.65); z-index:9999; backdrop-filter:blur(3px);">
+    <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.5); border-radius:12px; width:400px; max-width:90%;">
+        <h3 style="color:#F59E0B; margin-top:0; border-bottom:2px solid var(--border-soft); padding-bottom:10px;">📅 Schedule Project Visit</h3>
+        <form id="visitForm">
+            <label style="font-size:12px; color:gray; font-weight:bold;">Select Lead</label>
+            <select id="v_lead_select" required style="width:100%; margin-bottom:15px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px;"></select>
+            
+            <label style="font-size:12px; color:gray; font-weight:bold;">Visit Date & Time</label>
+            <input type="datetime-local" id="v_date_time" required style="width:100%; margin-bottom:20px; padding:10px; border:1.5px solid var(--border-soft); border-radius:6px; box-sizing:border-box;">
+
+            <div style="display:flex; gap:10px;">
+                <button type="button" onclick="document.getElementById('scheduleVisitModal').style.display='none'" class="btn btn-red" style="width:50%;">Cancel</button>
+                <button type="button" onclick="saveScheduleVisit()" class="btn btn-gold" style="width:50%;">Confirm Visit</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+</body>
+</html>

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Neo AshOS SaaS</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #041E42;
+        }
+        .bg-video { position: fixed; top:0; left:0; width:100vw; height:100vh; object-fit:cover; z-index:-2; }
+        .video-overlay { position: fixed; top:0; left:0; width:100vw; height:100vh; background: rgba(4,30,66,0.55); z-index:-1; }
+
+        .card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(17,217,255,0.15);
+            border-radius: 20px;
+            padding: 44px 40px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 20px 60px rgba(4,30,66,0.5);
+            position: relative;
+            z-index: 1;
+            color: white;
+        }
+
+        /* Progress steps */
+        .progress { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 32px; }
+        .step-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .step-circle {
+            width: 34px; height: 34px; border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.2);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700;
+            color: rgba(255,255,255,0.4);
+            transition: all 0.3s;
+        }
+        .step-circle.active { border-color: #11D9FF; color: #11D9FF; background: rgba(17,217,255,0.1); }
+        .step-circle.done { border-color: #10B981; color: #10B981; background: rgba(16,185,129,0.1); }
+        .step-label { font-size: 10px; color: rgba(255,255,255,0.4); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .step-label.active { color: #11D9FF; }
+        .step-label.done { color: #10B981; }
+        .step-line { width: 50px; height: 2px; background: rgba(255,255,255,0.1); margin: 0 8px; margin-bottom: 20px; transition: 0.3s; }
+        .step-line.done { background: #10B981; }
+
+        .logo { text-align: center; margin-bottom: 28px; }
+        .logo img { height: 50px; width: auto; }
+        .logo h2 { font-size: 20px; font-weight: 800; margin-top: 10px; color: white; }
+        .logo p { font-size: 13px; color: rgba(255,255,255,0.55); margin-top: 4px; }
+
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 7px; }
+
+        input[type="text"], input[type="email"], input[type="password"] {
+            width: 100%;
+            padding: 13px 16px;
+            background: rgba(255,255,255,0.07);
+            border: 1.5px solid rgba(255,255,255,0.15);
+            border-radius: 10px;
+            font-size: 14px;
+            color: white;
+            outline: none;
+            transition: 0.25s;
+        }
+        input:focus {
+            border-color: #11D9FF;
+            background: rgba(255,255,255,0.1);
+            box-shadow: 0 0 0 3px rgba(17,217,255,0.12);
+        }
+        input::placeholder { color: rgba(255,255,255,0.3); }
+
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .btn-submit {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #072B67, #0D4DA8);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: 0.25s;
+            box-shadow: 0 6px 20px rgba(7,43,103,0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-submit::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(17,217,255,0.15), transparent);
+            transition: left 0.5s;
+        }
+        .btn-submit:hover::after { left: 100%; }
+        .btn-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(7,43,103,0.5); }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .login-link { display: block; text-align: center; margin-top: 20px; font-size: 13px; color: rgba(255,255,255,0.6); text-decoration: none; transition: 0.2s; }
+        .login-link:hover { color: #11D9FF; }
+
+        #statusMsg { min-height: 20px; font-size: 13px; font-weight: 600; text-align: center; margin-top: 14px; }
+
+        /* Email sent screen */
+        .email-sent {
+            text-align: center;
+            padding: 10px 0;
+            animation: fadeIn 0.5s ease;
+        }
+        .email-icon { font-size: 64px; margin-bottom: 16px; }
+        .email-sent h3 { font-size: 22px; font-weight: 800; margin-bottom: 8px; color: white; }
+        .email-sent p { font-size: 14px; color: rgba(255,255,255,0.7); line-height: 1.7; margin-bottom: 20px; }
+        .email-highlight { color: #11D9FF; font-weight: 700; }
+        .resend-btn { background: transparent; border: 1.5px solid rgba(17,217,255,0.4); color: #11D9FF; padding: 10px 24px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .resend-btn:hover { background: rgba(17,217,255,0.1); }
+        .resend-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    </style>
+</head>
+<body>
+    <video autoplay muted loop playsinline class="bg-video">
+        <source src="bg-video.mp4" type="video/mp4">
+    </video>
+    <div class="video-overlay"></div>
+
+    <div class="card">
+        <!-- Progress -->
+        <div class="progress">
+            <div class="step-item">
+                <div class="step-circle active" id="sc1">1</div>
+                <div class="step-label active" id="sl1">Register</div>
+            </div>
+            <div class="step-line" id="line1"></div>
+            <div class="step-item">
+                <div class="step-circle" id="sc2">2</div>
+                <div class="step-label" id="sl2">Verify</div>
+            </div>
+            <div class="step-line" id="line2"></div>
+            <div class="step-item">
+                <div class="step-circle" id="sc3">3</div>
+                <div class="step-label" id="sl3">Plan</div>
+            </div>
+            <div class="step-line" id="line3"></div>
+            <div class="step-item">
+                <div class="step-circle" id="sc4">4</div>
+                <div class="step-label" id="sl4">Launch</div>
+            </div>
+        </div>
+
+        <!-- Logo -->
+        <div class="logo">
+            <img src="neo-ashos-logo.png" alt="Neo AshOS" style="height: 130px; width: auto; filter: saturate(1.1) brightness(1.25); margin-bottom: -10px;">
+            <h2>Create Your Workspace</h2>
+            <p>30-Day Free Trial — No credit card required</p>
+        </div>
+
+        <!-- Registration Form -->
+        <div id="regForm">
+            <div class="two-col">
+                <div class="form-group">
+                    <label>Your Full Name *</label>
+                    <input type="text" id="reg_name" placeholder="e.g. Asraful Islam">
+                </div>
+                <div class="form-group">
+                    <label>Company Name *</label>
+                    <input type="text" id="reg_company" placeholder="e.g. ABC Ltd.">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Business Email *</label>
+                <input type="email" id="reg_email" placeholder="admin@yourcompany.com">
+            </div>
+            <div class="form-group">
+                <label>Mobile Number *</label>
+                <input type="text" id="reg_phone" placeholder="017XXXXXXXX">
+            </div>
+            <div class="form-group">
+                <label>Password (min 6 characters) *</label>
+                <input type="password" id="reg_pass" placeholder="Create a strong password">
+            </div>
+
+            <button class="btn-submit" id="regBtn" onclick="registerOwner()">
+                🚀 Create Free Workspace
+            </button>
+            <div id="statusMsg"></div>
+            <a href="index.html" class="login-link">Already have an account? Login →</a>
+        </div>
+
+        <!-- Email Sent Screen -->
+        <div id="emailSentScreen" style="display:none;">
+            <div class="email-sent">
+                <div class="email-icon">📧</div>
+                <h3>Check Your Email!</h3>
+                <p>
+                    We've sent a verification link to<br>
+                    <span class="email-highlight" id="sentEmailDisplay"></span>
+                </p>
+                <p style="font-size:12px; color:rgba(255,255,255,0.5);">
+                    Click the link in the email to verify your account.<br>
+                    After verification, you'll be redirected to select your plan.
+                </p>
+                <button class="resend-btn" id="resendBtn" onclick="resendVerification()">
+                    📨 Resend Email
+                </button>
+                <div id="resendMsg" style="margin-top:12px; font-size:12px; color:#11D9FF; min-height:16px;"></div>
+                <a href="index.html" class="login-link" style="margin-top:24px; display:block;">← Back to Login</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="supabase-config.js"></script>
+    <script>
+        let registeredEmail = '';
+        let pendingCompanyData = null;
+
+        // ── Already logged in? check
+        (async () => {
+            const { data: { session } } = await window.db.auth.getSession();
+            if (session) {
+                const profile = await window.getCurrentProfile();
+                if (profile) window.location.href = 'https://neoashos-web.netlify.app/packages';
+            }
+        })();
+
+        // ── Step indicator helper
+        function setStep(step) {
+            for (let i = 1; i <= 4; i++) {
+                const circle = document.getElementById(`sc${i}`);
+                const label  = document.getElementById(`sl${i}`);
+                const line   = document.getElementById(`line${i}`);
+                if (i < step) {
+                    circle.className = 'step-circle done';
+                    circle.innerHTML = '✓';
+                    label.className  = 'step-label done';
+                    if (line) line.className = 'step-line done';
+                } else if (i === step) {
+                    circle.className = 'step-circle active';
+                    label.className  = 'step-label active';
+                } else {
+                    circle.className = 'step-circle';
+                    label.className  = 'step-label';
+                }
+            }
+        }
+
+        // ── Main registration function
+        async function registerOwner() {
+            const name      = document.getElementById('reg_name').value.trim();
+            const company   = document.getElementById('reg_company').value.trim();
+            const email     = document.getElementById('reg_email').value.trim();
+            const phone     = document.getElementById('reg_phone').value.trim();
+            const pass      = document.getElementById('reg_pass').value;
+            const statusEl  = document.getElementById('statusMsg');
+            const btn       = document.getElementById('regBtn');
+
+            // Validation
+            if (!name || !company || !email || !phone || pass.length < 6) {
+                statusEl.style.color = '#fca5a5';
+                statusEl.innerText = '⚠️ Please fill all fields. Password must be at least 6 characters.';
+                return;
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                statusEl.style.color = '#fca5a5';
+                statusEl.innerText = '⚠️ Please enter a valid email address.';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = '⏳ Creating workspace...';
+            statusEl.style.color = '#fcd34d';
+            statusEl.innerText = 'Setting up your account...';
+
+            try {
+                // ১. Supabase Auth signup
+                // redirectTo — email verify হলে packages.html এ নিয়ে যাবে
+                const redirectUrl = `https://neoashos-web.netlify.app/packages`;
+
+                const { data: authData, error: authErr } = await window.db.auth.signUp({
+                    email,
+                    password: pass,
+                    options: {
+                        emailRedirectTo: redirectUrl,
+                        data: {
+                            full_name: name,
+                            company_name: company,
+                            phone: phone
+                        }
+                    }
+                });
+
+                if (authErr) throw new Error(authErr.message);
+                if (!authData.user) throw new Error('Signup failed. Please try again.');
+
+                // ২. Company create — status: pending_verification
+                const newCompanyId = crypto.randomUUID();
+
+                const { error: compErr } = await window.db.from('companies').insert([{
+                    id: newCompanyId,
+                    company_name: company,
+                    owner_email: email,
+                    theme_color: '#072B67',
+                    status: 'Pending',
+                    subscription_status: 'pending_verification',
+                    is_email_verified: false
+                }]);
+                if (compErr) throw new Error('Company setup error: ' + compErr.message);
+
+                // ৩. Profile create
+                const { error: profileErr } = await window.db.from('profiles').upsert([{
+                    id: authData.user.id,
+                    name: name,
+                    full_name: name,
+                    email: email,
+                    phone: phone,
+                    user_id_text: phone,
+                    company_id: newCompanyId,
+                    role: 'Chief System Architect',
+                    department: 'System Control',
+                    status: 'Active',
+                    is_owner: true
+                }]);
+                if (profileErr) throw new Error('Profile setup error: ' + profileErr.message);
+
+                // ৪. localStorage-এ pending data save করো
+                localStorage.setItem('pending_company_id', newCompanyId);
+                localStorage.setItem('pending_owner_email', email);
+
+                // ৫. Show email sent screen
+                registeredEmail = email;
+                setStep(2);
+                document.getElementById('regForm').style.display = 'none';
+                document.getElementById('emailSentScreen').style.display = 'block';
+                document.getElementById('sentEmailDisplay').innerText = email;
+
+            } catch (err) {
+                statusEl.style.color = '#fca5a5';
+                statusEl.innerText = '❌ ' + err.message;
+                btn.disabled = false;
+                btn.innerText = '🚀 Create Free Workspace';
+            }
+        }
+
+        // ── Resend verification email
+        let resendCooldown = false;
+        async function resendVerification() {
+            if (resendCooldown) return;
+            const btn = document.getElementById('resendBtn');
+            const msg = document.getElementById('resendMsg');
+            const email = registeredEmail || localStorage.getItem('pending_owner_email');
+            if (!email) { msg.innerText = 'Email not found. Please register again.'; return; }
+
+            btn.disabled = true;
+            msg.innerText = 'Sending...';
+            resendCooldown = true;
+
+            const { error } = await window.db.auth.resend({
+                type: 'signup',
+                email: email,
+                options: { emailRedirectTo: `https://neoashos-web.netlify.app/packages` }
+            });
+
+            if (error) {
+                msg.style.color = '#fca5a5';
+                msg.innerText = '❌ ' + error.message;
+                btn.disabled = false;
+                resendCooldown = false;
+            } else {
+                msg.style.color = '#11D9FF';
+                msg.innerText = '✅ Verification email resent!';
+                // 60 second cooldown
+                let secs = 60;
+                btn.innerText = `Resend in ${secs}s`;
+                const timer = setInterval(() => {
+                    secs--;
+                    btn.innerText = `Resend in ${secs}s`;
+                    if (secs <= 0) {
+                        clearInterval(timer);
+                        btn.innerText = '📨 Resend Email';
+                        btn.disabled = false;
+                        resendCooldown = false;
+                        msg.innerText = '';
+                    }
+                }, 1000);
+            }
+        }
+    </script>
+</body>
+</html>

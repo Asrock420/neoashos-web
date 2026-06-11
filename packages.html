@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Plan - Neo AshOS</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            background: #041E42;
+            padding: 20px;
+        }
+
+        .bg-video {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            object-fit: cover;
+            z-index: -2;
+        }
+
+        .video-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(4, 30, 66, 0.65);
+            z-index: -1;
+            backdrop-filter: blur(5px);
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 40px;
+            z-index: 1;
+            position: relative;
+        }
+
+        .page-header h1 {
+            font-size: 32px;
+            color: #11D9FF;
+            margin-bottom: 10px;
+        }
+
+        .page-header p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 15px;
+        }
+
+        .pricing-container {
+            display: flex;
+            gap: 30px;
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .price-card {
+            background: rgba(7, 43, 103, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(17, 217, 255, 0.2);
+            border-radius: 20px;
+            padding: 40px 30px;
+            width: 340px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s, border-color 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .price-card:hover {
+            transform: translateY(-10px);
+            border-color: #11D9FF;
+            box-shadow: 0 20px 40px rgba(17, 217, 255, 0.15);
+        }
+
+        .popular-badge {
+            position: absolute;
+            top: 15px;
+            right: -35px;
+            background: #10B981;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 5px 40px;
+            transform: rotate(45deg);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .plan-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: white;
+        }
+
+        .plan-price {
+            font-size: 45px;
+            font-weight: 800;
+            color: #11D9FF;
+            margin-bottom: 20px;
+        }
+
+        .plan-price span {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.5);
+            font-weight: normal;
+        }
+
+        .plan-features {
+            list-style: none;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+
+        .plan-features li {
+            margin-bottom: 12px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.85);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .plan-features li::before {
+            content: '✔';
+            color: #10B981;
+            font-weight: bold;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-trial {
+            background: transparent;
+            border: 2px solid #11D9FF;
+            color: #11D9FF;
+        }
+
+        .btn-trial:hover {
+            background: rgba(17, 217, 255, 0.1);
+        }
+
+        .btn-pro {
+            background: linear-gradient(135deg, #0D4DA8, #11D9FF);
+            color: white;
+            box-shadow: 0 4px 15px rgba(13, 77, 168, 0.5);
+        }
+
+        .btn-pro:hover {
+            box-shadow: 0 6px 20px rgba(17, 217, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        #statusMsg {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            display: none;
+            z-index: 1000;
+            border: 1px solid #11D9FF;
+        }
+    </style>
+</head>
+<body>
+
+    <video autoplay muted loop playsinline class="bg-video">
+        <source src="bg-video.mp4" type="video/mp4">
+    </video>
+    <div class="video-overlay"></div>
+
+    <div style="z-index: 1;">
+        <div class="page-header">
+            <h1>Select Your Workspace Plan</h1>
+            <p>Choose the right plan to scale your business with Neo AshOS</p>
+        </div>
+
+        <div class="pricing-container">
+            
+            <div class="price-card">
+                <div class="plan-name">Starter Trial</div>
+                <div class="plan-price">৳0 <span>/ 30 Days</span></div>
+                <ul class="plan-features">
+                    <li>Up to 5 Team Members</li>
+                    <li>Basic CRM & Lead Management</li>
+                    <li>Standard HR & Attendance</li>
+                    <li>Community Support</li>
+                </ul>
+                <button class="btn btn-trial" id="btn-trial" onclick="selectPlan('Free Trial')">Start Free Trial</button>
+            </div>
+
+            <div class="price-card" style="border-color: #11D9FF; transform: scale(1.05);">
+                <div class="popular-badge">Most Popular</div>
+                <div class="plan-name">Enterprise Pro</div>
+                <div class="plan-price">৳7,999 <span>/ Month</span></div>
+                <ul class="plan-features">
+                    <li>Unlimited Team Members</li>
+                    <li>Advanced VIP Trackable Links</li>
+                    <li>AI Sales Assistant & Radar</li>
+                    <li>Priority 24/7 Support</li>
+                </ul>
+                <button class="btn btn-pro" id="btn-pro" onclick="selectPlan('Pro Plan')">Request Enterprise Pro</button>
+                <p style="font-size:11px;color:rgba(245,158,11,0.7);margin-top:8px;">⏳ Requires admin approval (within 24h)</p>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="statusMsg"></div>
+
+    <script src="supabase-config.js"></script>
+    <script>
+        // Check Session On Load
+        document.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session }, error } = await window.db.auth.getSession();
+            if (error || !session) {
+                window.location.href = 'index.html'; // Not logged in
+            }
+        });
+
+        // Function to show toast message
+        function showMessage(msg, color) {
+            const toast = document.getElementById('statusMsg');
+            toast.innerText = msg;
+            toast.style.borderColor = color;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+
+        // Process Plan Selection
+        async function selectPlan(planName) {
+            const btnId = planName === 'Free Trial' ? 'btn-trial' : 'btn-pro';
+            const btn = document.getElementById(btnId);
+            
+            btn.innerText = '⏳ Processing...';
+            btn.disabled = true;
+
+            try {
+                // ১. Get current user
+                const { data: { session }, error: sessionErr } = await window.db.auth.getSession();
+                if (sessionErr || !session) throw new Error("Authentication error. Please login again.");
+
+                const userId = session.user.id;
+
+                // ২. Get user's company_id from profiles table
+                const { data: profile, error: profileErr } = await window.db
+                    .from('profiles')
+                    .select('company_id')
+                    .eq('id', userId)
+                    .single();
+
+                if (profileErr || !profile) throw new Error("Could not find user profile.");
+
+                // ৩. Update the companies table with selected plan
+                const isTrial = planName === 'Free Trial';
+                
+                // Trial সিলেক্ট করলে ৩০ দিন এড করে দিচ্ছি
+                let trialEndDate = null;
+                if (isTrial) {
+                    const d = new Date();
+                    d.setDate(d.getDate() + 30);
+                    trialEndDate = d.toISOString().split('T')[0];
+                }
+
+                // Enterprise Pro needs admin approval — Starter Trial auto-activates
+                const updatePayload = {
+                    subscription_plan: planName,
+                    plan_type: isTrial ? 'Free Tier' : 'Pro Tier',
+                    trial_end_date: trialEndDate
+                };
+
+                if (isTrial) {
+                    updatePayload.subscription_status = 'trial';
+                    updatePayload.status = 'Active';
+                } else {
+                    updatePayload.subscription_status = 'pending_approval';
+                    updatePayload.status = 'Pending';
+                    updatePayload.paid_requested_at = new Date().toISOString();
+                }
+
+                const { error: companyErr } = await window.db
+                    .from('companies')
+                    .update(updatePayload)
+                    .eq('id', profile.company_id);
+
+                if (companyErr) throw new Error("Failed to update company plan: " + companyErr.message);
+
+                // Success & Redirect
+                if (isTrial) {
+                    confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+                    showMessage('✅ Starter Trial Activated! Taking you to your dashboard…', '#10B981');
+                    btn.innerText = 'Redirecting...';
+                    setTimeout(() => { window.location.href = 'dashboard.html'; }, 2000);
+                } else {
+                    showMessage('📩 Enterprise Pro request submitted! Our team will review and activate your account within 24 hours.', '#f59e0b');
+                    btn.innerText = '⏳ Pending Admin Approval';
+                    btn.disabled = true;
+                    btn.style.cssText = 'background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.4);cursor:not-allowed;width:100%;padding:14px;border-radius:8px;font-weight:700;';
+                }
+
+            } catch (err) {
+                console.error("Plan Selection Error:", err);
+                showMessage('❌ ' + err.message, '#EF4444');
+                btn.innerText = planName === 'Free Trial' ? 'Start Free Trial' : 'Upgrade to Pro';
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
